@@ -190,6 +190,7 @@ struct HomeView: View {
         .task(id: appState.liveFid) { await refresh(session) }
         // A background collect filed something.
         .onChange(of: appState.inboxRevision) { _, _ in reloadBadges(session) }
+        .onChange(of: appState.followingUnread) { _, _ in reloadBadges(session) }
         .sheet(item: $toppingUp) { unpaid in
             DockTopUpSheet(session: session, unpaid: unpaid, onClose: { toppingUp = nil })
         }
@@ -573,6 +574,8 @@ struct HomeView: View {
             // that arrives in the background shows nowhere.
             now.awaiting[style.mode] = session.awaitingAnswer(type: style.mode)
         }
+        appState.reloadFollowingUnread()
+        now.following = appState.followingUnread
         if now != badges { badges = now }
     }
 
@@ -716,9 +719,14 @@ struct HomeBadges: Equatable {
     var unread: [ImType: Int] = [:]
     /// Invitations and agreements that want an answer.
     var awaiting: [ImType: Int] = [:]
+    /// Unread records from followed contacts, per Publish kind — the
+    /// Following tab of each Publish pane.
+    var following: [FollowedKind: Int] = [:]
 
     func count(for tile: HomeTile) -> Int {
         switch tile.target {
+        case .pane(let pane) where pane.followedKind != nil:
+            return following[pane.followedKind!, default: 0]
         case .pane(.cash): return cash
         case .pane(.mail): return mail
         case .pane(.todo): return todo

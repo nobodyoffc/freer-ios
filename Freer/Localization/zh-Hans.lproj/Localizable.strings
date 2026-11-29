@@ -4001,3 +4001,61 @@
 "%@ — you were mentioned %@ times" = "%@——有人@了你 %@ 次";
 "Mentioned you in %@" = "%@ 中有人@我";
 "Open %@ — %@ messages that mention you" = "打开 %@——%@ 条提到你的消息";
+
+/* Announcements in teams and rooms */
+"Announcement" = "公告";
+"Announcements…" = "群公告…";
+"New announcement" = "新公告";
+"New announcement…" = "发布公告…";
+"Announcement history" = "历史公告";
+"No announcements yet" = "还没有公告";
+"Post to everyone" = "发给所有成员";
+"Posting…" = "正在发布…";
+"Every member is asked to open it and confirm. Once they have, it leaves their list and stays in the announcement history." = "每位成员都需要打开并确认。确认后，公告不再提醒，但仍可在历史公告中查看。";
+"You have read it: it leaves your list and stays in the announcement history" = "已阅读：不再提醒，仍可在历史公告中查看";
+"An announcement waiting for you to read and confirm it" = "有一条公告等待你阅读并确认";
+"%@ of %@" = "第 %@ 条，共 %@ 条";
+"%@ — an announcement to confirm" = "%@——有一条公告待确认";
+"%@ — %@ announcements to confirm" = "%@——有 %@ 条公告待确认";
+"Announcement in %@" = "%@ 的公告";
+"Open %@ to read and confirm %@ announcement(s)" = "打开 %@，阅读并确认 %@ 条公告";
+
+/* Todo pane */
+"Todo" = "待办";
+"Invitations, requests and agreements waiting for your answer." = "等待你答复的邀请、请求和协议。";
+"Nothing to do" = "没有待办事项";
+"%@ — 1 message" = "%@——1 条消息";
+"%@ — %@ messages" = "%@——%@ 条消息";
+"A room" = "一个房间";
+"%@ — invitation" = "%@——邀请";
+"%@ — being handed to you" = "%@——正在移交给你";
+"%@ changed its consensus" = "%@ 修改了共识";
+"%@ — members left; rotate the key" = "%@——有成员离开，请更换密钥";
+"%@ asks for a conversation's messages" = "%@ 请求一段对话的消息";
+"A group" = "一个群";
+"%@ — 1 announcement" = "%@——1 条公告";
+"%@ — %@ announcements" = "%@——%@ 条公告";
+"Message request" = "消息请求";
+"Room invitation" = "房间邀请";
+"Team invitation" = "团队邀请";
+"Team handover" = "团队移交";
+"Consensus change" = "共识变更";
+"Key rotation due" = "需要更换密钥";
+"History request" = "历史记录请求";
+"History not added" = "历史记录未添加";
+"Mentioned you" = "有人@我";
+
+/* FollowingTab.swift, Publish panes — Following */
+"Following" = "关注";
+"Drafts" = "草稿";
+"following.chip.new" = "新";
+"Updated" = "已更新";
+"%lld from contacts you follow" = "来自你关注的联系人：%lld 条";
+"%lld unread" = "%lld 条未读";
+"Checking for new items…" = "正在检查新内容…";
+"Nothing from the contacts you follow" = "你关注的联系人暂无内容";
+"Turn on %@ in a contact and their %@ appear here. They are checked when you log in, and when you press Refresh on this tab. The first check for a contact brings their latest ten; after that, only what is new, updated or deleted." = "在联系人中打开“%1$@”，其%2$@就会出现在这里。登录时会检查一次，在此标签页点“刷新”也会检查。首次检查一个联系人时取回其最新的十条；之后只取新发布、已更新或已删除的。";
+"statements" = "声明";
+"texts" = "文本";
+"Ask the chain what the contacts you follow have published since the last check" = "向链上查询你关注的联系人自上次检查以来发布的内容";
+"Ask the chain what the contacts you follow have stated since the last check" = "向链上查询你关注的联系人自上次检查以来发表的声明";

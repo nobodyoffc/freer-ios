@@ -123,6 +123,9 @@ Create new password's own screen (`f404e0e`), and replies and @mentions
 thumb-side search, unfocused, and reads a thread only once it is opened).
 Team and room announcements were also made here first and carried to the Mac
 (`AnnouncementSheets.swift`; the Mac's sheets have footers instead of bottom bars).
+The Publish panes' Following tab (`73e14e9`, with Following as the opening tab)
+was also taken: its tabs are `ChoiceChips` here and its Refresh is in the bottom
+bar; its unread counts are on the Text, Image and Video tiles (`HomeBadges`).
 Deliberately not taken: larger controls (`d9338b7`).
 
 ## Build and check
