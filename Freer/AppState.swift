@@ -214,6 +214,17 @@ final class AppState {
     /// open.
     var chatMode: ImType = .p2p
 
+    /// The Secret pane shows its TOTP list rather than its secrets: true
+    /// when the TOTP tile opened it. The two are one pane with two tiles,
+    /// as Android has a TOTP screen beside its Secret screen.
+    var secretsShowTotp = false
+
+    /// Open the Secret pane on its secrets, or on its TOTP codes.
+    func openSecrets(totp: Bool) {
+        secretsShowTotp = totp
+        selectedPane = .secrets
+    }
+
     /// Open the Chat pane on `mode`. The two writes belong together —
     /// setting the tab without switching panes does nothing visible.
     func openChat(mode: ImType) {

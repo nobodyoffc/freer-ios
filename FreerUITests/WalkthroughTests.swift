@@ -35,6 +35,44 @@ final class WalkthroughTests: XCTestCase {
         )
     }
 
+    /// The part of the screen where the home grid's tiles can be seen and
+    /// tapped: below the pinned card and checklist, which XCUITest's hit
+    /// test does not count as covering the tiles. Measured once per test.
+    private var gridBand: ClosedRange<CGFloat>?
+
+    /// Scrolls the home grid until `tile` can be tapped. The grid opens
+    /// at its end, as Android's does, so the first rows are above it.
+    ///
+    /// Few queries on purpose: each one logs a burst in the app, and
+    /// enough of them get its log throttled, which crashes XCTest's own
+    /// logging callback there.
+    @discardableResult
+    private func reveal(_ tile: XCUIElement) -> Bool {
+        let grid = app.scrollViews["home.grid"].firstMatch
+        if gridBand == nil {
+            guard grid.waitForExistence(timeout: 5) else { return false }
+            gridBand = app.otherElements["home.pinned"].firstMatch.frame.maxY...grid.frame.maxY
+        }
+        guard let band = gridBand else { return false }
+        for attempt in 0..<14 {
+            // Not built yet: the grid is lazy. Look above first, where it
+            // opens scrolled away from, then below.
+            let frame: CGRect? = tile.exists ? tile.frame : nil
+            if let frame, band.contains(frame.minY), band.contains(frame.maxY) {
+                // Let the scroll come to rest: a tap while it glides only stops it.
+                sleep(1)
+                return true
+            }
+            let down = frame.map { $0.minY < band.lowerBound } ?? (attempt < 6)
+            // In the grid's own part of the screen: the middle of the
+            // scroll view is under the pinned card.
+            let (from, to): (CGFloat, CGFloat) = down ? (0.7, 0.92) : (0.92, 0.7)
+            grid.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+                .press(forDuration: 0.05, thenDragTo: grid.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+        }
+        return false
+    }
+
     /// Unlock, creating the vault and its first identity on a fresh install.
     private func reachHome() {
         let password = app.secureTextFields["Password"]
@@ -108,20 +146,19 @@ final class WalkthroughTests: XCTestCase {
             sleep(1)
         }
 
-        app.swipeUp()
+        reveal(app.buttons["Todo"].firstMatch)
         snap("home-scrolled")
-        app.swipeDown()
 
         // Every tile, in grid order.
-        let tiles = ["Todo", "News", "Convert", "Tools", "Protocol", "Service", "Code",
-                     "Proof", "Token", "APP", "Secret", "Files",
-                     "TX", "Cash", "Receive", "Pay",
-                     "Square", "Team", "Room", "Contact", "Cmail", "Talk",
-                     "Image", "Text", "Statement", "Sound", "Video"]
+        let tiles = ["News", "Convert", "Tools", "Text", "Image", "Video",
+                     "Protocol", "Service", "Code", "Proof", "Token", "APP",
+                     "TOTP", "Secret", "Files", "Todo", "TX", "Cash",
+                     "Carve", "Receive", "Pay", "Square", "Team", "Room",
+                     "Contact", "Cmail", "Talk"]
         for title in tiles {
             let tile = app.buttons[title].firstMatch
-            if !tile.isHittable { app.swipeUp() }
-            guard tile.waitForExistence(timeout: 3), tile.isHittable else {
+            guard reveal(tile) else {
+                snap("missing-" + title)
                 XCTFail("tile \(title) is not on screen")
                 continue
             }
@@ -187,10 +224,11 @@ final class WalkthroughTests: XCTestCase {
             sleep(1)
         }
         let stops = [("Cash", "More"), ("Contact", "Add"), ("Cmail", "Write"), ("Token", "Deploy"),
-                     ("Statement", "Declare"), ("Secret", "Add"), ("Pay", "Advanced")]
+                     ("Text", "Publish"), ("Secret", "Add"), ("Carve", "History"),
+                     ("Pay", "Advanced")]
         for (title, primary) in stops {
             let tile = app.buttons[title].firstMatch
-            for _ in 0..<3 where !(tile.exists && tile.isHittable) { app.swipeUp() }
+            reveal(tile)
             tile.tap()
             sleep(2)
             snap("bar-" + title)
@@ -220,7 +258,7 @@ final class WalkthroughTests: XCTestCase {
         app.launch()
         reachHome()
         let convertTile = app.buttons["Convert"].firstMatch
-        for _ in 0..<3 where !(convertTile.exists && convertTile.isHittable) { app.swipeUp() }
+        reveal(convertTile)
         convertTile.tap()
         sleep(2)
         let convert = app.buttons["Convert"].firstMatch
@@ -276,7 +314,7 @@ final class WalkthroughTests: XCTestCase {
         app.launch()
         reachHome()
         let tile = app.buttons["Room"].firstMatch
-        for _ in 0..<3 where !(tile.exists && tile.isHittable) { app.swipeUp() }
+        reveal(tile)
         tile.tap()
         sleep(2)
         snap("room-list-before")
@@ -299,7 +337,7 @@ final class WalkthroughTests: XCTestCase {
             sleep(1)
         }
         XCTAssertTrue(app.buttons["Lock vault"].exists, "home again")
-        for _ in 0..<3 where !(tile.exists && tile.isHittable) { app.swipeUp() }
+        reveal(tile)
         tile.tap()
         sleep(3)
         snap("room-list")
@@ -330,15 +368,12 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(app.buttons["锁定密钥库"].waitForExistence(timeout: 40), "the home screen")
         sleep(3)
         snap("zh-home")
-        app.swipeUp()
-        snap("zh-home-grid")
         for title in ["对话", "钞票", "支付", "密信", "协议"] {
             let tile = app.buttons[title].firstMatch
-            guard tile.waitForExistence(timeout: 3) else {
+            guard reveal(tile) else {
                 XCTFail("tile \(title) is not on screen")
                 continue
             }
-            if !tile.isHittable { app.swipeDown() }
             tile.tap()
             sleep(2)
             snap("zh-" + title)

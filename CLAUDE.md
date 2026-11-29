@@ -18,12 +18,23 @@ from the Mac's Swift code and laid out like the Android app.
 - **`Freer/Platform/`** is what exists only here: the wrapping toolbar row,
   sheet sizing, the open-panel stand-in, touch tracking for auto-lock, the ringer.
 - **`Freer/Views/HomeView.swift`** is the Android-style home grid. Tiles are
-  listed in `HomeTile.all`, in Android's order. It is also the overview: the
+  listed in `HomeTile.all`, in Android's order — the order on screen, which
+  Android's `GridLayout` sets with `layout_row`/`layout_column`, not the order
+  in `activity_home.xml` — except that the second row is Text, Image and
+  Video; Statement and Sound have no tile. TOTP and Secret are one pane
+  (`SecretsView`) with two tiles, as Chat is one pane with four
+  (`AppState.secretsShowTotp`). Carve (`CarveView`) carves free text, paying
+  any payees in the same transaction; the text-carve rules and the carve
+  history query are in the Mac repo's `FCDomain/Carve`. The title row, the
+  live FID's card and the checklist are pinned; only the grid scrolls, and it
+  opens at its end, as Android's does. Tiles whose Android drawing has no
+  matching SF Symbol use it from `Assets.xcassets/HomeTiles` (converted from
+  Android's vector XML to SVG). It is also the overview: the
   Mac's Overview pane is not here (`WalletPane.overview` means the grid).
   Tiles carry Android's red counts (`HomeBadges`): unread chats and Cmail,
   invitations awaiting an answer, cashes the Cash pane has not shown
   (`Freer/SeenCashes.swift`), and the Todo page's items. Todo
-  (`TodoView`, first tile, as on Android) lists every question the Chat
+  (`TodoView`) lists every question the Chat
   banners ask, each row going to the sheet or chat page that answers it. An unpaid DOCK is a line above the grid.
 - The gear on the home screen is a menu, as on Android: one row per
   `SettingsPage` (`SettingsView` shows one page at a time), Back up prikey,

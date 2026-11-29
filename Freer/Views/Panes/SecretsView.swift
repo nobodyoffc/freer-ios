@@ -9,6 +9,7 @@ import FCUI
 /// carve / delete) and live TOTP cards. Content is stored cipher-only
 /// (Pattern B); revealing decrypts with the live privkey on demand.
 struct SecretsView: View {
+    @Environment(AppState.self) private var appState
     let session: ActiveSession
 
     private enum Tab: String, CaseIterable, Identifiable {
@@ -17,7 +18,10 @@ struct SecretsView: View {
         var id: String { rawValue }
     }
 
-    @State private var tab: Tab = .secrets
+    /// Which of the two lists is showing. On a phone they are two
+    /// tiles, as on Android, so the tile that opened the pane decides,
+    /// and the pane's title names it.
+    private var tab: Tab { appState.secretsShowTotp ? .totp : .secrets }
     @State private var rows: [Secret] = []
     @State private var loadError: String?
     @State private var search = ""
@@ -53,13 +57,6 @@ struct SecretsView: View {
             Divider()
 
             FlowRow(spacing: 12) {
-                Picker("", selection: $tab) {
-                    ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 220)
-
                 Spacer()
 
                 SearchField(String(localized: "Search title, type, memo…"), text: $search, minWidth: 140)

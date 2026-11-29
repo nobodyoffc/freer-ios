@@ -22,6 +22,9 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
     case send
     case cash
     case transactions
+    /// Free text carved into an OP_RETURN, optionally paying people in
+    /// the same transaction — Android's Carve.
+    case carve
 
     // Society
     /// Everything waiting for an answer — Android's Todo.
@@ -103,7 +106,7 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
 
     var group: Group {
         switch self {
-        case .overview, .send, .cash, .transactions:
+        case .overview, .send, .cash, .transactions, .carve:
             return .wallet
         case .todo, .contacts, .chat, .mail, .news, .helpBeginners:
             return .society
@@ -133,6 +136,7 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
         case .send:         return String(localized: "Send")
         case .cash:         return String(localized: "Cash")
         case .transactions: return String(localized: "Transactions")
+        case .carve:        return String(localized: "Carve")
         case .contacts:     return String(localized: "Contacts")
         case .todo:         return String(localized: "Todo")
         case .chat:         return String(localized: "Chat")
@@ -213,7 +217,7 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
         switch self {
         case .todo, .chat, .mail, .secrets:
             return true
-        case .overview, .send, .cash, .transactions,
+        case .overview, .send, .cash, .transactions, .carve,
              .contacts, .news, .helpBeginners, .proofs, .tokens, .files,
              .publishText, .publishStatement, .publishImage, .publishSound, .publishVideo,
              .protocols, .services, .codes, .apps,
@@ -241,6 +245,7 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
         case .send:         return "paperplane"
         case .cash:         return "banknote"
         case .transactions: return "list.bullet"
+        case .carve:        return "signature"
         case .contacts:     return "person.2"
         case .todo:         return "checklist"
         case .chat:         return "bubble.left.and.bubble.right"

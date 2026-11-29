@@ -64,6 +64,8 @@ struct HomeView: View {
     @State private var badges = HomeBadges()
     /// The DOCK whose top-up sheet is open.
     @State private var toppingUp: DockRegistry.Unpaid?
+    /// The getting-started card's own height; zero once it has gone.
+    @State private var checklistHeight: CGFloat = 0
 
     var body: some View {
         if let session = appState.activeSession {
@@ -85,24 +87,42 @@ struct HomeView: View {
     private func content(for session: ActiveSession) -> some View {
         NavigationStack(path: $path) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                grid(for: session)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 24)
+            }
+            // Android's grid opens scrolled to its end, where the thumb
+            // is, and sits there when it is shorter than the screen.
+            .defaultScrollAnchor(.bottom)
+            .accessibilityIdentifier("home.grid")
+            // The title row, the live FID's card and the checklist stay
+            // put while only the grid scrolls, as Android pins them above
+            // its icon container.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(alignment: .leading, spacing: 12) {
+                    header(for: session)
                     PaneHeader(session: session)
-                    GettingStartedCard(session: session)
+                    // Pinned as on Android, but never more than a third
+                    // of the screen: past that it scrolls on its own, and
+                    // the grid keeps room for its rows.
+                    ScrollView {
+                        GettingStartedCard(session: session)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                                checklistHeight = $0
+                            }
+                    }
+                    .frame(height: min(checklistHeight, UIScreen.main.bounds.height / 3))
+                    .scrollBounceBehavior(.basedOnSize)
                     dockNotices
-                    grid(for: session)
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 24)
-            }
-            // The title row stays put while the grid scrolls under it: with
-            // the navigation bar hidden, nothing else would keep the tiles
-            // from sliding up behind the clock.
-            .safeAreaInset(edge: .top, spacing: 0) {
-                header(for: session)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 4)
-                    .background(.bar)
+                .padding(.bottom, 8)
+                .background(.bar)
+                // For the UI tests: a tile scrolled under here is not
+                // on screen, whatever XCUITest's hit test says.
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("home.pinned")
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: WalletPane.self) { pane in
@@ -381,6 +401,8 @@ struct HomeView: View {
         // The tile's own name: the pane has no tabs, so this is what
         // says which of the four is open.
         case .chat: return HomeTile.chatTitle(appState.chatMode)
+        // Two tiles open this pane; the title says which list is showing.
+        case .secrets: return appState.secretsShowTotp ? HomeTile.totpTitle : String(localized: "Secret")
         default: return pane.title
         }
     }
@@ -438,8 +460,7 @@ struct HomeView: View {
                         // The lock replaces the tile's own glyph rather
                         // than sitting beside it: the one fact worth
                         // reading here is that the pane is shut.
-                        Image(systemName: closedReason == nil ? tile.systemImage : "lock")
-                            .font(.system(size: 26))
+                        tileGlyph(closedReason == nil ? tile.icon : .system("lock"))
                             .frame(height: 32)
                             .overlay(alignment: .topTrailing) {
                                 CountBadge(count: count)
@@ -463,6 +484,21 @@ struct HomeView: View {
                 // tests that find it by one; the count is its value.
                 .accessibilityValue(count > 0 ? String(localized: "\(String(count)) new") : "")
             }
+        }
+    }
+
+    @ViewBuilder
+    private func tileGlyph(_ icon: HomeTile.Icon) -> some View {
+        switch icon {
+        case .system(let name):
+            Image(systemName: name)
+                .font(.system(size: 26))
+        case .asset(let name):
+            // Android's own drawing, a template tinted like the symbols.
+            Image(name)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 32, height: 32)
         }
     }
 
@@ -557,6 +593,8 @@ struct HomeView: View {
 
     private func open(_ tile: HomeTile) {
         switch tile.target {
+        case .pane(.secrets):
+            appState.openSecrets(totp: false)
         case .pane(let pane):
             appState.selectedPane = pane
         case .chat(let mode):
@@ -568,6 +606,8 @@ struct HomeView: View {
             } else {
                 appState.openChat(mode: mode)
             }
+        case .totp:
+            appState.openSecrets(totp: true)
         case .pay:
             appState.sendMode = .send
             appState.selectedPane = .send
@@ -590,6 +630,8 @@ struct HomeView: View {
             CashView(session: session)
         case .transactions:
             TransactionsView(session: session)
+        case .carve:
+            CarveView(session: session)
         case .proofs:
             ProofsView(session: session)
         case .tokens:
@@ -681,7 +723,7 @@ struct HomeBadges: Equatable {
         case .pane(.mail): return mail
         case .pane(.todo): return todo
         case .chat(let mode): return unread[mode, default: 0] + awaiting[mode, default: 0]
-        case .pane, .pay, .receive: return 0
+        case .pane, .pay, .receive, .totp: return 0
         }
     }
 }
@@ -710,11 +752,13 @@ struct CountBadge: View {
 /// One square of the home grid.
 ///
 /// **The order is Android's**, row for row, so someone who knows where
-/// Cmail is on their phone finds it in the same place here. Where Android
-/// has a tile this app has no screen for yet (TOTP, Carve), the
-/// slot goes to the nearest thing it does have; the tiles Android lacks
-/// follow at the end. Logs and First FCH are in the settings menu, where
-/// Android has them.
+/// Cmail is on their phone finds it in the same place here — except the
+/// second row, which holds the publishing tiles Android lacks (Text,
+/// Image, Video). Android's `GridLayout` places each tile by row and
+/// column, so its file order is not its screen order: follow the
+/// `layout_row`/`layout_column` attributes. Statement and Sound have no
+/// tile; Logs and First FCH are in the settings menu, where Android has
+/// them.
 struct HomeTile: Identifiable {
     enum Target {
         case pane(WalletPane)
@@ -725,14 +769,30 @@ struct HomeTile: Identifiable {
         case pay
         /// The live FID as a QR code.
         case receive
+        /// The Secret pane, on its TOTP codes: Android's TOTP screen.
+        case totp
+    }
+
+    /// What the tile shows above its name: an SF Symbol, or one of
+    /// Android's drawings in `Assets.xcassets/HomeTiles` where no symbol
+    /// looks like it.
+    enum Icon {
+        case system(String)
+        case asset(String)
+
+        var key: String {
+            switch self {
+            case .system(let name), .asset(let name): return name
+            }
+        }
     }
 
     let title: String
-    let systemImage: String
+    let icon: Icon
     let target: Target
 
     /// The image is what tells tiles apart: titles change with the language.
-    var id: String { systemImage + "|" + title }
+    var id: String { icon.key + "|" + title }
 
     /// Why this tile cannot be opened by the live identity, if it cannot.
     func closedReason(canSign: Bool) -> String? {
@@ -740,12 +800,19 @@ struct HomeTile: Identifiable {
         switch target {
         case .pane(let pane): return pane.needsKey ? pane.closedReason : nil
         case .chat: return WalletPane.chat.closedReason
+        case .totp: return WalletPane.secrets.closedReason
         case .pay, .receive: return nil
         }
     }
 
-    private static func pane(_ pane: WalletPane, _ title: String? = nil) -> HomeTile {
-        HomeTile(title: title ?? pane.title, systemImage: pane.systemImage, target: .pane(pane))
+    private static func pane(_ pane: WalletPane, _ title: String? = nil, asset: String? = nil) -> HomeTile {
+        HomeTile(title: title ?? pane.title,
+                 icon: asset.map(Icon.asset) ?? .system(pane.systemImage),
+                 target: .pane(pane))
+    }
+
+    private static func chat(_ mode: ImType, _ title: String, asset: String) -> HomeTile {
+        HomeTile(title: title, icon: .asset(asset), target: .chat(mode))
     }
 
     /// The name of the tile that opens Chat on `mode`.
@@ -756,20 +823,27 @@ struct HomeTile: Identifiable {
         return WalletPane.chat.title
     }
 
+    static let totpTitle = String(localized: "TOTP")
+
+    /// Three to a row, in the rows and columns Android's `activity_home`
+    /// grid places them, with Text, Image and Video added as the second
+    /// row.
     static let all: [HomeTile] = [
-        pane(.todo), pane(.news), pane(.convert, String(localized: "Convert")), pane(.crypto, String(localized: "Tools")),
+        pane(.news), pane(.convert, String(localized: "Convert")), pane(.crypto, String(localized: "Tools")),
+        pane(.publishText), pane(.publishImage), pane(.publishVideo),
         pane(.protocols, String(localized: "Protocol")), pane(.services, String(localized: "Service")), pane(.codes),
-        pane(.proofs, String(localized: "Proof")), pane(.tokens, String(localized: "Token")), pane(.apps, String(localized: "APP")),
-        pane(.secrets, String(localized: "Secret")), pane(.files), pane(.transactions, String(localized: "TX")),
-        pane(.cash),
-        HomeTile(title: String(localized: "Receive"), systemImage: "qrcode", target: .receive),
-        HomeTile(title: String(localized: "Pay"), systemImage: "paperplane", target: .pay),
-        HomeTile(title: String(localized: "Square"), systemImage: "megaphone", target: .chat(.square)),
-        HomeTile(title: String(localized: "Team"), systemImage: "person.3", target: .chat(.team)),
-        HomeTile(title: String(localized: "Room"), systemImage: "rectangle.3.group.bubble", target: .chat(.room)),
-        pane(.contacts, String(localized: "Contact")), pane(.mail),
-        HomeTile(title: String(localized: "Talk"), systemImage: "bubble.left.and.bubble.right", target: .chat(.p2p)),
-        pane(.publishImage), pane(.publishText), pane(.publishStatement),
-        pane(.publishSound), pane(.publishVideo),
+        pane(.proofs, String(localized: "Proof")), pane(.tokens, String(localized: "Token"), asset: "tile.chip"),
+        pane(.apps, String(localized: "APP"), asset: "tile.app"),
+        HomeTile(title: totpTitle, icon: .asset("tile.totp"), target: .totp),
+        pane(.secrets, String(localized: "Secret")), pane(.files),
+        pane(.todo), pane(.transactions, String(localized: "TX"), asset: "tile.tx"), pane(.cash),
+        pane(.carve, asset: "tile.carve"),
+        HomeTile(title: String(localized: "Receive"), icon: .asset("tile.receive"), target: .receive),
+        HomeTile(title: String(localized: "Pay"), icon: .system("paperplane"), target: .pay),
+        chat(.square, String(localized: "Square"), asset: "tile.group"),
+        chat(.team, String(localized: "Team"), asset: "tile.team"),
+        chat(.room, String(localized: "Room"), asset: "tile.room"),
+        pane(.contacts, String(localized: "Contact"), asset: "tile.contact"), pane(.mail),
+        HomeTile(title: String(localized: "Talk"), icon: .system("bubble.left.and.bubble.right"), target: .chat(.p2p)),
     ]
 }
