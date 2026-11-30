@@ -810,7 +810,21 @@ final class AppState {
                 try manager.openConfigure(passwordName: passwordName, password: password)
             }.value
             self.configureSession = cs
-            self.route = .chooseMain
+            // With only one identity there is nothing to choose: open it
+            // straight away, as Android does, from the password screen so
+            // the chooser does not flash on the way. If that fails, the
+            // chooser shows the error next to the row. Several identities
+            // go to the chooser, the last-entered one at the bottom.
+            let mains = cs.listMains()
+            if mains.count == 1 {
+                await unlockMain(fid: mains[0].fid)
+                // Unless it worked, or a lock came in during the unlock.
+                if activeSession == nil, configureSession === cs {
+                    self.route = .chooseMain
+                }
+            } else {
+                self.route = .chooseMain
+            }
         } catch {
             lastError = String(localized: "Couldn't open vault.")
         }
@@ -1088,6 +1102,7 @@ final class AppState {
             // so there is no socket to close, and nothing else has seen
             // it yet.
             guard generation == sessionGeneration else { return }
+            RecentMainFids.touch(fid)
             retireSession()
             session.txApprover = self.txApprovals.approver()
             self.activeSession = session

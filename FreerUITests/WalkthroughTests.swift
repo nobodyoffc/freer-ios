@@ -73,6 +73,66 @@ final class WalkthroughTests: XCTestCase {
         return false
     }
 
+    private enum AfterPassword { case chooser, home, neither }
+
+    /// What the password leads to: the chooser, or Home when the vault holds
+    /// a single identity.
+    private func chooserOrHome(timeout: TimeInterval = 30) -> AfterPassword {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if app.staticTexts["Choose identity"].exists { return .chooser }
+            if app.buttons["Lock vault"].exists { return .home }
+            usleep(300_000)
+        }
+        return .neither
+    }
+
+    private func typePassword() {
+        let password = app.secureTextFields["Password"]
+        XCTAssertTrue(password.waitForExistence(timeout: 20), "the password screen")
+        password.tap()
+        password.typeText("walkthrough-vault-1")
+        app.buttons["Check password"].tap()
+    }
+
+    /// One identity: the password goes straight to Home. Two or more: the
+    /// chooser, with the one entered last as its bottom row.
+    func testChooserLastAtBottom() {
+        // English whatever the language picker was left on: the queries are English.
+        app.launchArguments += ["-AppleLanguages", "(en)"]
+        app.launch()
+        reachHome()
+
+        // Make sure there are at least two identities, the newest entered last.
+        app.buttons["Identity — switch the live FID"].tap()
+        let quit = app.buttons["Quit Main FID"]
+        for _ in 0..<4 where !(quit.waitForExistence(timeout: 3) && quit.isHittable) { app.swipeUp() }
+        quit.tap()
+        XCTAssertTrue(app.staticTexts["Choose identity"].waitForExistence(timeout: 10), "the chooser, after Quit Main FID")
+        let rows = app.otherElements.matching(identifier: "chooser.row")
+        let rowsBefore = rows.count
+        app.buttons["Add"].tap()
+        XCTAssertTrue(app.textFields["Label (optional)"].waitForExistence(timeout: 10), "the add-identity form")
+        app.textFields["Label (optional)"].tap()
+        app.textFields["Label (optional)"].typeText("newest")
+        let confirm = app.buttons["Add identity"].firstMatch
+        for _ in 0..<4 where !(confirm.exists && confirm.isHittable) { app.swipeUp() }
+        confirm.tap()
+        XCTAssertTrue(app.buttons["Lock vault"].waitForExistence(timeout: 40), "home, as the new identity")
+
+        app.buttons["Lock vault"].tap()
+        typePassword()
+        XCTAssertEqual(chooserOrHome(), .chooser, "several identities: the chooser")
+        sleep(1)
+        snap("chooser-last-at-bottom")
+        XCTAssertEqual(rows.count, rowsBefore + 1)
+        let all = (0..<rows.count).map { rows.element(boundBy: $0) }
+        let bottom = all.max { $0.frame.maxY < $1.frame.maxY }
+        XCTAssertTrue(bottom?.staticTexts["newest"].exists == true, "the identity entered last is the bottom row")
+        // At the bottom of the screen, where the thumb is.
+        XCTAssertGreaterThan(bottom?.frame.maxY ?? 0, app.frame.height * 0.8, "rows sit at the bottom")
+    }
+
     /// Unlock, creating the vault and its first identity on a fresh install.
     private func reachHome() {
         let password = app.secureTextFields["Password"]
@@ -83,7 +143,9 @@ final class WalkthroughTests: XCTestCase {
         // A rerun opens the vault made last time; a fresh install has
         // none, so it makes one on Create new password, typed twice.
         app.buttons["Check password"].tap()
-        if !app.staticTexts["Choose identity"].waitForExistence(timeout: 30) {
+        // A vault with only one identity opens it without the chooser.
+        if chooserOrHome() == .home { return }
+        if !app.staticTexts["Choose identity"].exists {
             app.buttons["Create new password"].tap()
             let first = app.secureTextFields["Password"]
             XCTAssertTrue(first.waitForExistence(timeout: 10), "the create-password screen")
@@ -108,8 +170,8 @@ final class WalkthroughTests: XCTestCase {
             for _ in 0..<4 where !(confirm.exists && confirm.isHittable) { app.swipeUp() }
             confirm.tap()
         } else {
-            // Rerun: the identity made last time is the only row.
-            app.cells.firstMatch.tap()
+            // Rerun: open an identity made last time.
+            app.otherElements.matching(identifier: "chooser.row").firstMatch.buttons.firstMatch.tap()
         }
         XCTAssertTrue(app.buttons["Lock vault"].waitForExistence(timeout: 40), "the home screen")
     }
@@ -364,7 +426,7 @@ final class WalkthroughTests: XCTestCase {
         app.buttons["验证密码"].tap()
         XCTAssertTrue(app.staticTexts["选择身份"].waitForExistence(timeout: 30), "the identity chooser")
         snap("zh-choose-identity")
-        app.cells.firstMatch.tap()
+        app.otherElements.matching(identifier: "chooser.row").firstMatch.buttons.firstMatch.tap()
         XCTAssertTrue(app.buttons["锁定密钥库"].waitForExistence(timeout: 40), "the home screen")
         sleep(3)
         snap("zh-home")

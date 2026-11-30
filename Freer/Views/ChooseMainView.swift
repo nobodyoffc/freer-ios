@@ -15,6 +15,9 @@ struct ChooseMainView: View {
     /// leave the deleted row on screen until something else redrew.
     @State private var mains: [KeyInfo] = []
 
+    /// The FID entered last time: the bottom row, tinted. Nil if unknown.
+    @State private var lastFid: String?
+
     @State private var pendingDelete: KeyInfo?
 
     var body: some View {
@@ -96,41 +99,68 @@ struct ChooseMainView: View {
         .padding()
     }
 
+    /// The identities in an inset-grouped card that sits at the bottom of
+    /// the screen, where the thumb is, with the last-entered FID as its
+    /// bottom row. A ScrollView rather than a List: a short List cannot be
+    /// pushed to the bottom on iOS 17. Taller than the screen, it opens at
+    /// its end.
     private var mainList: some View {
-        List(mains, id: \.fid) { info in
-            HStack(spacing: 8) {
-                Button {
-                    Task {
-                        working = info.fid
-                        await appState.unlockMain(fid: info.fid)
-                        working = nil
+        GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(Array(mains.enumerated()), id: \.element.fid) { index, info in
+                        if index > 0 { Divider().padding(.leading, 72) }
+                        mainRow(info)
                     }
-                } label: {
-                    row(info)
                 }
-                .buttonStyle(.plain)
-                .disabled(working != nil)
-
-                Menu {
-                    Button("Delete identity…", role: .destructive) {
-                        pendingDelete = info
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .disabled(working != nil)
-                .help("Delete this identity from the vault.")
+                .background(Color(uiColor: .secondarySystemGroupedBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .bottom)
             }
-            .contextMenu {
+            .defaultScrollAnchor(.bottom)
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
+    }
+
+    private func mainRow(_ info: KeyInfo) -> some View {
+        HStack(spacing: 8) {
+            Button {
+                Task {
+                    working = info.fid
+                    await appState.unlockMain(fid: info.fid)
+                    working = nil
+                }
+            } label: {
+                row(info)
+            }
+            .buttonStyle(.plain)
+            .disabled(working != nil)
+
+            Menu {
                 Button("Delete identity…", role: .destructive) {
                     pendingDelete = info
                 }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .disabled(working != nil)
+            .help("Delete this identity from the vault.")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .background(info.fid == lastFid ? Color.accentColor.opacity(0.15) : Color.clear)
+        .contextMenu {
+            Button("Delete identity…", role: .destructive) {
+                pendingDelete = info
             }
         }
-        .listStyle(.insetGrouped)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("chooser.row")
     }
 
     private func row(_ info: KeyInfo) -> some View {
@@ -208,6 +238,8 @@ struct ChooseMainView: View {
     }
 
     private func reload() {
-        mains = appState.configureSession?.listMains() ?? []
+        let sorted = RecentMainFids.sortedForChooser(appState.configureSession?.listMains() ?? [])
+        mains = sorted.mains
+        lastFid = sorted.last
     }
 }
