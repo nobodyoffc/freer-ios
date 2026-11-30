@@ -153,7 +153,7 @@ struct TeamTransferSheet: View {
         .padding(20)
         .sheetFrame(width: 520, height: authority == .ownersMaster ? 500 : 400)
         .bottomBar(back: onClose) {
-            Button(working ? "Carving…" : "Offer the team (carve)") { offer() }
+            Button { offer() } label: { Label(working ? "Carving…" : "Offer the team (carve)", systemImage: "hammer", busy: working) }
                 .disabled(working || chosen == nil || !session.canSign || authority == nil)
         }
         .onAppear {

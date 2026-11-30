@@ -138,14 +138,12 @@ struct ComposeStatementSheet: View {
         .padding(20)
         .sheetFrame(width: 640)
         .bottomBar(back: { onDone(.cancelled) }) {
-            Button("Save draft") { saveDraft() }
+            Button { saveDraft() } label: { Label("Save draft", systemImage: "square.and.arrow.down") }
                 .disabled(busy || !hasSomethingToSay)
                 .help("Keeps it on this device. A draft is the only form of a statement you can still change.")
 
-            Button("Carve statement") { Task { await carve() } }
+            Button { Task { await carve() } } label: { Label("Carve statement", systemImage: "hammer", busy: busy, busyTitle: "Carving…") }
                 .disabled(!canCarve)
-
-            if busy { ProgressView().controlSize(.small) }
         }
         // Editing after confirming means the confirmation was for
         // different words. Re-arm rather than carry it forward.
@@ -280,14 +278,14 @@ struct StatementReaderSheet: View {
         .padding(20)
         .sheetFrame(width: 640, height: 560)
         .bottomBar(back: { onClose() }) {
-            Button("Copy statement") {
+            Button {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(
                     [statement.title, statement.content]
                         .compactMap { $0 }.joined(separator: "\n\n"),
                     forType: .string
                 )
-            }
+            } label: { Label("Copy statement", systemImage: "doc.on.doc") }
         }
         // This sheet draws FIDs of its own, and a sheet cannot present
         // another sheet through the window's host — so it installs one.

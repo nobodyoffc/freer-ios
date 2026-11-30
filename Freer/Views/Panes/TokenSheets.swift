@@ -246,8 +246,7 @@ struct DeployTokenSheet: View {
         .padding(20)
         .sheetFrame(width: 560)
         .bottomBar(back: { onDone(nil) }) {
-            if busy { ProgressView().controlSize(.small) }
-            Button("Deploy…") { confirming = true }
+            Button { confirming = true } label: { Label("Deploy…", systemImage: "shippingbox", busy: busy) }
                 .keyboardShortcut(.defaultAction)
                 .disabled(validationError != nil || busy || !session.canSign)
         }
@@ -492,8 +491,7 @@ struct IssueTokenSheet: View {
         .padding(20)
         .sheetFrame(width: 620)
         .bottomBar(back: { onDone(nil) }) {
-            if busy { ProgressView().controlSize(.small) }
-            Button("Issue") { Task { await issue() } }
+            Button { Task { await issue() } } label: { Label("Issue", systemImage: "plus.square.on.square", busy: busy) }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canCarve)
         }
@@ -687,8 +685,7 @@ struct SendTokenSheet: View {
         .padding(20)
         .sheetFrame(width: 480)
         .bottomBar(back: { onDone(nil) }) {
-            if busy { ProgressView().controlSize(.small) }
-            Button("Send") { Task { await send() } }
+            Button { Task { await send() } } label: { Label("Send", systemImage: "paperplane", busy: busy, busyTitle: "Sending…") }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canSend)
         }
@@ -817,7 +814,7 @@ struct TokenDetailSheet: View {
         .padding(20)
         .sheetFrame(width: 560, height: 520)
         .bottomBar(back: { onClose() }) {
-            if loading { ProgressView().controlSize(.small) }
+            if loading { ProgressView().controlSize(.small).frame(height: 46) }
         }
         .onChange(of: tab) { _, new in Task { await load(new) } }
         // This sheet draws FIDs of its own, and a sheet cannot present

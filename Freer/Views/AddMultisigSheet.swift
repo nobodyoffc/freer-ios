@@ -85,7 +85,7 @@ struct AddMultisigSheet: View {
         }
         .sheetFrame(minWidth: 580, minHeight: 500)
         .bottomBar(back: { onCancel() }) {
-            Button(addButtonTitle) { add() }
+            Button { add() } label: { Label(addButtonTitle, systemImage: "plus") }
                 .keyboardShortcut(.defaultAction)
                 .disabled(tab == .found ? selected.isEmpty : parsed == nil)
         }

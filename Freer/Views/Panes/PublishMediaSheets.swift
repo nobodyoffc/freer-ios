@@ -366,13 +366,13 @@ struct PublishMediaComposer: View {
         .sheetFrame(width: 640)
         .bottomBar(back: { onDone(.cancelled) }) {
             if !isNewEdition {
-                Button("Save draft") { saveDraft() }
+                Button { saveDraft() } label: { Label("Save draft", systemImage: "square.and.arrow.down") }
                     .disabled(busy || title.trimmingCharacters(in: .whitespaces).isEmpty)
                     .help("Keeps the record on this device. The file is registered where it lies; nothing is uploaded and nothing is carved.")
             }
-            Button(isNewEdition ? "Publish edition" : "Publish") {
+            Button {
                 Task { await publish() }
-            }
+            } label: { Label(isNewEdition ? "Publish edition" : "Publish", systemImage: "square.and.arrow.up", busy: busy) }
             .disabled(!canPublish)
         }
     }
@@ -637,10 +637,10 @@ struct MediaViewerSheet: View {
                 // Open rather than reveal: the fetched file is
                 // named by its DID and has no extension, so the
                 // Finder can neither type it nor say what it is.
-                Button("Open") {
+                Button {
                     if let url = localURL { FileOpening.open(url, named: suggestedName) }
-                }
-                Button("Save a copy…") { saveCopy() }
+                } label: { Label("Open", systemImage: "arrow.up.forward.app") }
+                Button { saveCopy() } label: { Label("Save a copy…", systemImage: "square.and.arrow.down") }
             }
             Button {
                 rating = true

@@ -190,11 +190,7 @@ struct NewsView: View {
         Button {
             Task { await refresh() }
         } label: {
-            if loading {
-                ProgressView().controlSize(.small)
-            } else {
-                Label("Refresh", systemImage: "arrow.clockwise")
-            }
+            Label("Refresh", systemImage: "arrow.clockwise", busy: loading)
         }
         .disabled(loading)
         .help("Pull the newest activity from the chain")

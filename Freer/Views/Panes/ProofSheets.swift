@@ -213,12 +213,10 @@ struct IssueProofSheet: View {
         .padding(20)
         .sheetFrame(width: 560)
         .bottomBar(back: { onDone(.cancelled) }) {
-            if busy { ProgressView().controlSize(.small) }
-
-            Button(editing == nil ? "Save draft" : "Save changes") { saveDraft() }
+            Button { saveDraft() } label: { Label(editing == nil ? "Save draft" : "Save changes", systemImage: "square.and.arrow.down") }
                 .disabled(busy || title.trimmingCharacters(in: .whitespaces).isEmpty)
 
-            Button("Issue on chain") { Task { await carve() } }
+            Button { Task { await carve() } } label: { Label("Issue on chain", systemImage: "hammer", busy: busy, busyTitle: "Carving…") }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canCarve)
         }
@@ -545,8 +543,7 @@ struct TransferProofSheet: View {
         .padding(20)
         .sheetFrame(width: 460)
         .bottomBar(back: { onDone(nil) }) {
-            if busy { ProgressView().controlSize(.small) }
-            Button("Transfer") { Task { await transfer() } }
+            Button { Task { await transfer() } } label: { Label("Transfer", systemImage: "arrowshape.turn.up.right", busy: busy) }
                 .keyboardShortcut(.defaultAction)
                 .disabled(recipient == nil || busy || !session.canSign)
         }

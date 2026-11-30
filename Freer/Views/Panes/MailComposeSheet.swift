@@ -84,11 +84,7 @@ struct MailComposeSheet: View {
             Button {
                 showConfirm = true
             } label: {
-                if sending {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Text("Send")
-                }
+                Label("Send", systemImage: "paperplane", busy: sending, busyTitle: "Sending…")
             }
             .disabled(!canSend)
             .keyboardShortcut(.defaultAction)

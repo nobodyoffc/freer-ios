@@ -301,7 +301,7 @@ struct HatImportSheet: View {
             Button(action: openFile) {
                 Label("Open file…", systemImage: "folder")
             }
-            Button("Import") { importRecords() }
+            Button { importRecords() } label: { Label("Import", systemImage: "square.and.arrow.down.on.square") }
                 .disabled(preview.isEmpty)
                 .keyboardShortcut(.defaultAction)
         }

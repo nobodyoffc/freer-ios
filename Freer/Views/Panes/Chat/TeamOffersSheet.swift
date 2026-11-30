@@ -122,34 +122,32 @@ struct TeamOffersSheet: View {
         Button {
             Task { await refresh() }
         } label: {
-            if refreshing {
-                ProgressView().controlSize(.small)
-            } else {
-                Label("Check the chain", systemImage: "arrow.clockwise")
-            }
+            Label("Check the chain", systemImage: "arrow.clockwise", busy: refreshing)
         }
         .disabled(refreshing)
         .help("Ask the chain which teams list this FID as invited, or as the one they are being handed to")
     }
 
-    /// Ignore (or Restore), then Join or Take over. Both keep their words:
-    /// one hides the offer, the other broadcasts a carve.
+    /// Ignore (or Restore), then Join or Take over.
     @ViewBuilder
     private func offerActions(_ offer: TeamOffer) -> some View {
         if offer.isIgnored {
             Button { setIgnored(false, offer) } label: {
-                Text("Restore").frame(minHeight: 30)
+                Label("Restore", systemImage: "arrow.uturn.backward")
             }
         } else {
             // Back to the list: an ignored offer leaves it.
             Button { setIgnored(true, offer); phoneReading = false } label: {
-                Text("Ignore").frame(minHeight: 30)
+                Label("Ignore", systemImage: "eye.slash")
             }
             .help("Stops it showing. A resent notice will not bring it back; the Show ignored box will.")
         }
         Button { confirming = offer } label: {
-            Text(working ? "Carving…" : (offer.kind == .transfer ? "Take over…" : "Join…"))
-                .frame(minHeight: 30)
+            Label(
+                offer.kind == .transfer ? "Take over…" : "Join…",
+                systemImage: offer.kind == .transfer ? "person.crop.circle.badge.checkmark" : "person.badge.plus",
+                busy: working, busyTitle: "Carving…"
+            )
         }
         .disabled(working || !offer.isOnChain || !session.canSign)
         .help(offer.isOnChain

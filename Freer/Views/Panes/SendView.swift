@@ -226,7 +226,7 @@ struct SendPaymentView: View {
     }
 
     /// Advanced, then the act itself — and Back after them, in the bottom
-    /// bar. Send keeps its word: it cannot be undone.
+    /// bar.
     @ViewBuilder
     private var actions: some View {
         // The escape hatch, kept next to the act it widens
@@ -238,7 +238,7 @@ struct SendPaymentView: View {
             appState.composeOpenedDirectly = false
             appState.sendMode = .compose
         } label: {
-            Text("Advanced").frame(minHeight: 30)
+            Label("Advanced", systemImage: "slider.horizontal.3")
         }
         .help("Compose the transaction by hand — choose the coins, pay several people at once, add a message or a time lock.")
 
@@ -259,15 +259,7 @@ struct SendPaymentView: View {
                     showConfirm = true
                 }
             } label: {
-                if sending {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.small)
-                        Text("Sending…")
-                    }
-                    .frame(minWidth: 80, minHeight: 30)
-                } else {
-                    Text("Send").frame(minWidth: 80, minHeight: 30)
-                }
+                Label("Send", systemImage: "paperplane", busy: sending, busyTitle: "Sending…")
             }
             .keyboardShortcut(.defaultAction)
             .disabled(!canSubmit)
@@ -277,15 +269,7 @@ struct SendPaymentView: View {
             Button {
                 Task { await runBuildUnsigned() }
             } label: {
-                if sending {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.small)
-                        Text("Building…")
-                    }
-                    .frame(minHeight: 30)
-                } else {
-                    Text("Build unsigned tx").frame(minHeight: 30)
-                }
+                Label("Build unsigned tx", systemImage: "doc.badge.gearshape", busy: sending, busyTitle: "Building…")
             }
             .keyboardShortcut(.defaultAction)
             .disabled(!canSubmit)

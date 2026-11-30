@@ -142,15 +142,7 @@ struct AddMainView: View {
             Button {
                 Task { await submit() }
             } label: {
-                if working {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.small)
-                        Text("Adding…")
-                    }
-                    .frame(width: 140)
-                } else {
-                    Text("Add identity").frame(width: 140)
-                }
+                Label("Add identity", systemImage: "person.badge.plus", busy: working, busyTitle: "Adding…")
             }
             .keyboardShortcut(.defaultAction)
             .disabled(working || !inputLooksValid)

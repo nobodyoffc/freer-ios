@@ -137,15 +137,11 @@ struct RateFreerSheet: View {
             Button {
                 Task { await send() }
             } label: {
-                if carving {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Label(
-                        rate == .good ? "Rate good" : "Rate bad",
-                        systemImage: rate == .good ? "hand.thumbsup.fill" : "hand.thumbsdown.fill"
-                    )
-                    .labelStyle(.titleAndIcon)
-                }
+                Label(
+                    rate == .good ? "Rate good" : "Rate bad",
+                    systemImage: rate == .good ? "hand.thumbsup.fill" : "hand.thumbsdown.fill",
+                    busy: carving, busyTitle: "Carving…"
+                )
             }
             .tint(rate == .good ? .green : .red)
             .disabled(!canSend)

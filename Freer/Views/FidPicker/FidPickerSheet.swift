@@ -152,13 +152,9 @@ struct FidPickerSheet: View {
                     Task { onPicked(await model.confirm()) }
                 } label: {
                     if model.enriching {
-                        HStack(spacing: 6) {
-                            ProgressView().controlSize(.small)
-                            Text("Adding…")
-                        }
-                        .frame(minWidth: 80)
+                        Label("Adding…", systemImage: "checkmark", busy: true)
                     } else {
-                        Text(request.confirmTitle).frame(minWidth: 80)
+                        Label(request.confirmTitle, systemImage: "checkmark")
                     }
                 }
                 .keyboardShortcut(.defaultAction)

@@ -133,14 +133,7 @@ struct SetMasterSheet: View {
             Button(role: .destructive) {
                 Task { await carve() }
             } label: {
-                if carving {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.small)
-                        Text("Carving…")
-                    }
-                } else {
-                    Text("Set master")
-                }
+                Label("Set master", systemImage: "crown", busy: carving, busyTitle: "Carving…")
             }
             .tint(.red)
             .disabled(!canCarve)

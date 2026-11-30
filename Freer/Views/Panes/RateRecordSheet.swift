@@ -147,12 +147,7 @@ struct RateRecordSheet: View {
             Button {
                 Task { await send() }
             } label: {
-                if carving {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Label("Rate \(score.rawValue)", systemImage: "star.fill")
-                        .labelStyle(.titleAndIcon)
-                }
+                Label("Rate \(score.rawValue)", systemImage: "star.fill", busy: carving, busyTitle: "Carving…")
             }
             .disabled(!canSend)
         }

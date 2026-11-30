@@ -175,7 +175,7 @@ struct BackupPrikeySheet: View {
         Button {
             onDone()
         } label: {
-            Text("I have my copy").frame(minHeight: 30)
+            Label("I have my copy", systemImage: "checkmark")
         }
         .keyboardShortcut(.defaultAction)
         .disabled(loadError != nil)

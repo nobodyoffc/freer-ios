@@ -297,20 +297,16 @@ struct ProofsView: View {
             Button {
                 Task { await refresh() }
             } label: {
-                if loading {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Label("Refresh", systemImage: "arrow.clockwise")
-                }
+                Label("Refresh", systemImage: "arrow.clockwise", busy: loading)
             }
             .disabled(loading)
         }
 
         if tab == .live && session.canSign {
-            Button(selecting ? "Done" : "Select") {
+            Button {
                 selecting.toggle()
                 if !selecting { selection = [] }
-            }
+            } label: { Label(selecting ? "Done" : "Select", systemImage: "checklist") }
             .help("Tick several proofs and destroy them in one carve — one miner fee for the batch")
         }
 
@@ -318,7 +314,6 @@ struct ProofsView: View {
             showIssueSheet = true
         } label: {
             Label("Issue", systemImage: "plus")
-                .labelStyle(.titleAndIcon)
         }
         .disabled(!session.canSign)
         .help(session.canSign

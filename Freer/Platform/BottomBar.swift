@@ -66,7 +66,9 @@ private struct BottomBar<More: View, Actions: View>: ViewModifier {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 0) {
                     Divider()
-                    HStack(spacing: 8) {
+                    // Top-aligned, so the circles stay in a line when one
+                    // caption takes two lines and its neighbour one.
+                    HStack(alignment: .top, spacing: 0) {
                         Spacer(minLength: 0)
                         more()
                         actions()
@@ -77,9 +79,7 @@ private struct BottomBar<More: View, Actions: View>: ViewModifier {
                         }
                     }
                     .roundButtons()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 8)
                     .padding(.top, 6)
                     .padding(.bottom, bottomPadding)
                 }
@@ -102,12 +102,15 @@ private struct BottomBar<More: View, Actions: View>: ViewModifier {
 // MARK: - round, filled buttons
 
 extension View {
-    /// Android's buttons: round, filled with the accent colour, the icon
-    /// or the words in white. A `Label` inside shows its icon alone and
-    /// comes out as a circle; a `Text` comes out as a capsule.
+    /// Android's buttons: a filled circle in the accent colour with the
+    /// icon in white, and the button's name in small type beneath it, as
+    /// Android's `BottomBarLabels` puts it. The captions can be turned
+    /// off in Settings → Appearance, as on Android, for people who know
+    /// the icons.
     ///
-    /// On a phone a bare tinted glyph or word does not read as something
-    /// to press, least of all in a row of them.
+    /// Every button here is a `Label`, so it has an icon to put in the
+    /// circle. A bare `Text` still works — it comes out as a capsule —
+    /// but nothing in a bar should be one.
     func roundButtons() -> some View {
         self
             .labelStyle(.barIcon)
@@ -115,54 +118,149 @@ extension View {
     }
 }
 
+/// Where the setting is kept: for this device, whichever FID is open.
+enum ButtonLabels {
+    static let key = "showButtonLabels"
+}
+
+/// Set by ``BarIconLabelStyle``, so the button around it knows the
+/// circle is drawn already and does not put a capsule round it as well.
+private struct DrawsOwnCircleKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
+/// A `Label` in a bar draws its own circle; this only dims it while it
+/// is pressed. A `Text` gets the filled capsule the bars used to have.
+struct RoundFilledButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        RoundButtonBody(label: configuration.label)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+private struct RoundButtonBody<Content: View>: View {
+    @Environment(\.isEnabled) private var isEnabled
+    /// True until told otherwise: nearly every button is a `Label`, and
+    /// the guess decides what the first frame looks like.
+    @State private var drawsOwnCircle = true
+    let label: Content
+
+    var body: some View {
+        Group {
+            if drawsOwnCircle {
+                label.contentShape(Rectangle())
+            } else {
+                label
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.white)
+                    .tint(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .frame(minWidth: 46, minHeight: 46)
+                    .background(RoundFill.style(enabled: isEnabled), in: Capsule())
+                    .contentShape(Capsule())
+            }
+        }
+        .onPreferenceChange(DrawsOwnCircleKey.self) { drawsOwnCircle = $0 }
+    }
+}
+
 /// The fill is the accent colour, or grey when the button is disabled —
 /// still plainly a button, plainly not to be pressed. The system's own
 /// filled style fades a disabled button to almost nothing, and a bar
 /// with holes in it reads as a bar with fewer buttons.
-struct RoundFilledButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.body.weight(.medium))
-            .foregroundStyle(.white)
-            .tint(.white)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
-            .frame(minWidth: 40, minHeight: 40)
-            // `.tint`, not the accent colour outright: a button that asks
-            // for green or red (Rate good, Rate bad) still gets it.
-            .background(isEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(Color(uiColor: .systemGray3)), in: Capsule())
-            .opacity(configuration.isPressed ? 0.6 : 1)
-            .contentShape(Capsule())
+private enum RoundFill {
+    static func style(enabled: Bool) -> AnyShapeStyle {
+        // `.tint`, not the accent colour outright: a button that asks
+        // for green or red (Rate good, Rate bad) still gets it.
+        enabled ? AnyShapeStyle(.tint) : AnyShapeStyle(Color(uiColor: .systemGray3))
     }
 }
 
-// MARK: - icons without their words
+// MARK: - the circle and its caption
 
-/// A label drawn as its icon alone, in a box a thumb can hit. The title
-/// is still the button's name to VoiceOver.
+/// A label drawn as Android draws a bar button: the icon in a 46-point
+/// circle, the title under it in 11-point type, two lines at most. The
+/// cell is the circle and Android's margins either side, 62 points, and
+/// gives way down to 50 when a bar has more buttons than a phone holds.
 ///
-/// For the actions whose symbol needs no caption — copy, refresh, show,
-/// QR code. Anything unusual or irreversible keeps its words: give it a
-/// plain `Text`, or `.labelStyle(.titleAndIcon)`.
+/// With the captions turned off the title is still the button's name
+/// to VoiceOver; with them on, VoiceOver reads the caption.
 struct BarIconLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
-        Label {
-            configuration.title
-        } icon: {
-            configuration.icon
-                .imageScale(.large)
-                // A fixed box, so a wide glyph (the eye) and a narrow one
-                // (the chevron) both make the same circle.
-                .frame(width: 22, height: 30)
+        BarIconLabel(configuration: configuration)
+    }
+}
+
+private struct BarIconLabel: View {
+    @Environment(\.isEnabled) private var isEnabled
+    @AppStorage(ButtonLabels.key) private var showCaption = true
+    let configuration: LabelStyleConfiguration
+
+    private var circle: some View {
+        configuration.icon
+            .imageScale(.large)
+            .font(.body.weight(.medium))
+            .foregroundStyle(.white)
+            // For a spinner standing in for the icon while a button works.
+            .tint(.white)
+            .frame(width: 46, height: 46)
+            .background(RoundFill.style(enabled: isEnabled), in: Circle())
+    }
+
+    var body: some View {
+        Group {
+            if showCaption {
+                VStack(spacing: 3) {
+                    circle
+                    configuration.title
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.85)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .opacity(isEnabled ? 1 : 0.4)
+                }
+                .padding(.bottom, 2)
+                .frame(minWidth: 50, idealWidth: 62, maxWidth: 62)
+            } else {
+                Label { configuration.title } icon: { circle }
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 50, idealWidth: 58, maxWidth: 58)
+            }
         }
-        .labelStyle(.iconOnly)
+        .preference(key: DrawsOwnCircleKey.self, value: true)
     }
 }
 
 extension LabelStyle where Self == BarIconLabelStyle {
     static var barIcon: BarIconLabelStyle { BarIconLabelStyle() }
+}
+
+extension Label where Title == Text, Icon == AnyView {
+    /// A bar button that is busy: a spinner in the circle in place of
+    /// its icon, and its caption saying what it is doing.
+    init(_ title: LocalizedStringKey, systemImage: String, busy: Bool, busyTitle: LocalizedStringKey? = nil) {
+        self.init {
+            Text(busy ? (busyTitle ?? title) : title)
+        } icon: {
+            busy ? AnyView(ProgressView().controlSize(.small)) : AnyView(Image(systemName: systemImage))
+        }
+    }
+
+    /// The same, for a title worked out at run time.
+    @_disfavoredOverload
+    init(_ title: String, systemImage: String, busy: Bool) {
+        self.init {
+            Text(verbatim: title)
+        } icon: {
+            busy ? AnyView(ProgressView().controlSize(.small)) : AnyView(Image(systemName: systemImage))
+        }
+    }
 }
 
 // MARK: - the edge swipe

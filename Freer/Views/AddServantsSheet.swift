@@ -59,7 +59,7 @@ struct AddServantsSheet: View {
         }
         .sheetFrame(minWidth: 560, minHeight: 460)
         .bottomBar(back: { onCancel() }) {
-            Button(selected.count > 1 ? "Add \(selected.count)" : "Add") { add() }
+            Button { add() } label: { Label(selected.count > 1 ? "Add \(selected.count)" : "Add", systemImage: "plus") }
                 .keyboardShortcut(.defaultAction)
                 .disabled(selected.isEmpty)
         }

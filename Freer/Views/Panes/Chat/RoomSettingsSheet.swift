@@ -99,7 +99,7 @@ struct RoomSettingsSheet: View {
         .padding(20)
         .sheetFrame(width: 460)
         .bottomBar(back: { onClose() }) {
-            Button(working ? "Saving…" : "Save and tell everyone") { save() }
+            Button { save() } label: { Label(working ? "Saving…" : "Save and tell everyone", systemImage: "square.and.arrow.down", busy: working) }
                 .keyboardShortcut(.defaultAction)
                 .disabled(working || name.trimmingCharacters(in: .whitespaces).isEmpty)
         }

@@ -132,21 +132,14 @@ struct CashReorgSheet: View {
                         showConfirm = true
                     }
                 } label: {
-                    if working {
-                        HStack(spacing: 6) {
-                            ProgressView().controlSize(.small)
-                            Text("Working…")
-                        }.frame(width: 150)
-                    } else {
-                        Text("Reorganize").frame(width: 150)
-                    }
+                    Label("Reorganize", systemImage: "arrow.triangle.merge", busy: working, busyTitle: "Working…")
                 }
                 .disabled(plan == nil || working)
             } else {
                 Button {
                     buildUnsigned()
                 } label: {
-                    Text("Build unsigned tx").frame(width: 160)
+                    Label("Build unsigned tx", systemImage: "doc.badge.gearshape")
                 }
                 .disabled(plan == nil)
                 .help("Watch-only identity — build the transaction here and sign it where the key lives.")
@@ -491,21 +484,14 @@ struct CashSendSheet: View {
                         showConfirm = true
                     }
                 } label: {
-                    if working {
-                        HStack(spacing: 6) {
-                            ProgressView().controlSize(.small)
-                            Text("Sending…")
-                        }.frame(width: 140)
-                    } else {
-                        Text("Send").frame(width: 140)
-                    }
+                    Label("Send", systemImage: "paperplane", busy: working, busyTitle: "Sending…")
                 }
                 .disabled(!canSubmit)
             } else {
                 Button {
                     buildUnsigned()
                 } label: {
-                    Text("Build unsigned tx").frame(width: 160)
+                    Label("Build unsigned tx", systemImage: "doc.badge.gearshape")
                 }
                 .disabled(!canSubmit)
                 .help("Watch-only identity — build the transaction here and sign it where the key lives.")

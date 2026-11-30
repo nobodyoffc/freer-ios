@@ -233,11 +233,7 @@ struct PublishStatementView: View {
             Button {
                 Task { await refresh() }
             } label: {
-                if loading {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Label("Refresh", systemImage: "arrow.clockwise")
-                }
+                Label("Refresh", systemImage: "arrow.clockwise", busy: loading)
             }
             .disabled(loading)
         }
@@ -246,7 +242,6 @@ struct PublishStatementView: View {
             showComposer = true
         } label: {
             Label("Declare", systemImage: "text.quote")
-                .labelStyle(.titleAndIcon)
         }
         .disabled(!session.canSign)
         .help(session.canSign

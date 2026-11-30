@@ -50,7 +50,7 @@ struct AnnouncementComposeSheet: View {
         .sheetFrame(width: 460, height: 420)
         .bottomBar(back: { onClose() }) {
             Button { post() } label: {
-                Text(working ? "Posting…" : "Post to everyone").frame(minHeight: 30)
+                Label("Post to everyone", systemImage: "megaphone", busy: working, busyTitle: "Posting…")
             }
             .disabled(working || trimmed.isEmpty)
         }
@@ -158,7 +158,7 @@ struct AnnouncementReadSheet: View {
         .sheetFrame(width: 460, height: 480)
         .bottomBar(back: { onClose() }) {
             Button { confirm() } label: {
-                Text("Confirm").frame(minHeight: 30)
+                Label("Confirm", systemImage: "checkmark")
             }
             .disabled(current == nil)
             .help("You have read it: it leaves your list and stays in the announcement history")
@@ -217,7 +217,7 @@ struct AnnouncementHistorySheet: View {
                                 AnnouncementCard(announcement: item, names: names)
                                 if !item.isConfirmed {
                                     Button { confirm(item) } label: {
-                                        Text("Confirm").frame(minHeight: 30)
+                                        Label("Confirm", systemImage: "checkmark")
                                     }
                                     .roundButtons()
                                 }

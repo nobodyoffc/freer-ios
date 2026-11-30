@@ -66,9 +66,8 @@ struct MessageRequestsSheet: View {
             if readingOnPhone, let selected {
                 requestActions(selected)
             } else if requests.count > 1 {
-                // Words, not an icon: it lets in everyone on the list.
                 Button { confirmAcceptAll = true } label: {
-                    Text("Accept all").frame(minHeight: 30)
+                    Label("Accept all", systemImage: "checklist.checked")
                 }
                 .help("Accept every sender on this list.")
             }
@@ -89,20 +88,19 @@ struct MessageRequestsSheet: View {
         .onAppear(perform: load)
     }
 
-    /// Block, Reject, then Accept. All keep their words: none can be undone
-    /// from here, and Block is permanent.
+    /// Block, Reject, then Accept.
     @ViewBuilder
     private func requestActions(_ fid: String) -> some View {
         Button(role: .destructive) { block(fid) } label: {
-            Text("Block").frame(minHeight: 30)
+            Label("Block", systemImage: "hand.raised")
         }
         .help("Throw this batch away and discard anything they send from now on, without holding it.")
         Button { reject(fid) } label: {
-            Text("Reject").frame(minHeight: 30)
+            Label("Reject", systemImage: "xmark")
         }
         .help("Throw this batch away. They are not blocked — a later message will be held and asked about again.")
         Button { accept(fid) } label: {
-            Text("Accept").frame(minHeight: 30)
+            Label("Accept", systemImage: "checkmark")
         }
         .help("Start a conversation with everything they have said already in it, and stop asking about them.")
     }

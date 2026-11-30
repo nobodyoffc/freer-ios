@@ -222,18 +222,14 @@ struct MailView: View {
     @ViewBuilder
     private var actions: some View {
         if unreadCount > 0 {
-            Button("Mark all read") { markAllRead() }
+            Button { markAllRead() } label: { Label("Mark all read", systemImage: "envelope.open") }
                 .help("Clears the unread count without opening each Cmail")
         }
 
         Button {
             Task { await syncFromChain() }
         } label: {
-            if syncing {
-                ProgressView().controlSize(.small)
-            } else {
-                Label("Refresh", systemImage: "arrow.clockwise")
-            }
+            Label("Refresh", systemImage: "arrow.clockwise", busy: syncing)
         }
         .disabled(syncing)
         .help("Pull Cmail sent to or from this FID")

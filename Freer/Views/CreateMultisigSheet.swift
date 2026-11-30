@@ -98,7 +98,9 @@ struct CreateMultisigSheet: View {
         }
         .sheetFrame(minWidth: 600, minHeight: 620)
         .bottomBar(back: { onCancel() }) {
-            Button("Create") { Task { await confirmAndCreate() } }
+            Button { Task { await confirmAndCreate() } } label: {
+                Label("Create", systemImage: "checkmark")
+            }
                 .keyboardShortcut(.defaultAction)
                 .disabled(group == nil || blockReason != nil)
         }

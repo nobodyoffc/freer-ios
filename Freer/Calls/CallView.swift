@@ -133,11 +133,11 @@ struct CallSettingsSheet: View {
         .padding(20)
         .sheetFrame(width: 420)
         .bottomBar(back: { dismiss() }) {
-            Button("Save") {
+            Button {
                 if CallCenter.testRelayAllowed { calls.testRelay = relay }
                 calls.alwaysRelay = alwaysRelay
                 dismiss()
-            }.keyboardShortcut(.defaultAction)
+            } label: { Label("Save", systemImage: "square.and.arrow.down") }.keyboardShortcut(.defaultAction)
         }
         .onAppear {
             relay = calls.testRelay

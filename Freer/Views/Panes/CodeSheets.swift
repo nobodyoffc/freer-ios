@@ -326,20 +326,18 @@ struct PublishCodeSheet: View {
         .padding(20)
         .sheetFrame(width: 620)
         .bottomBar(back: { onDone(.cancelled) }) {
-            if busy { ProgressView().controlSize(.small) }
-
             if !target.isUpdate {
                 // An on-chain record has no draft to fall back to:
                 // saving a "draft" of something already published
                 // would make a second row claiming to be the same
                 // record.
-                Button(target.code == nil ? "Save draft" : "Save changes") { saveDraft() }
+                Button { saveDraft() } label: { Label(target.code == nil ? "Save draft" : "Save changes", systemImage: "square.and.arrow.down") }
                     .disabled(busy || trimmedName.isEmpty)
             }
 
-            Button(target.isUpdate ? "Update on chain" : "Publish on chain") {
+            Button {
                 Task { await carve() }
-            }
+            } label: { Label(target.isUpdate ? "Update on chain" : "Publish on chain", systemImage: "square.and.arrow.up", busy: busy) }
             .keyboardShortcut(.defaultAction)
             .disabled(!canCarve)
         }
@@ -670,7 +668,7 @@ struct ProtocolPickerSheet: View {
         .padding(20)
         .sheetFrame(width: 560)
         .bottomBar(back: { onCancel() }) {
-            Button("Add") { onPick(Array(selection)) }
+            Button { onPick(Array(selection)) } label: { Label("Add", systemImage: "plus") }
                 .keyboardShortcut(.defaultAction)
                 .disabled(selection.isEmpty)
         }
@@ -1021,8 +1019,7 @@ struct CloseCodeSheet: View {
         .padding(20)
         .sheetFrame(width: 480)
         .bottomBar(back: { onDone(nil) }) {
-            if busy { ProgressView().controlSize(.small) }
-            Button("Close permanently", role: .destructive) { Task { await close() } }
+            Button(role: .destructive) { Task { await close() } } label: { Label("Close permanently", systemImage: "xmark.octagon", busy: busy) }
                 .keyboardShortcut(.defaultAction)
                 .disabled(busy || codes.isEmpty || !session.canSign)
         }

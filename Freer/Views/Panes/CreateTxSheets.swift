@@ -81,7 +81,7 @@ struct CashPickerSheet: View {
         }
         .sheetFrame(minWidth: 560, minHeight: 400)
         .bottomBar(back: { onCancel() }) {
-            Button("Add") { onDone(chosen) }
+            Button { onDone(chosen) } label: { Label("Add", systemImage: "plus") }
                 .keyboardShortcut(.defaultAction)
                 .disabled(chosen.isEmpty)
         }
@@ -239,7 +239,7 @@ struct ManualInputSheet: View {
         }
         .sheetFrame(minWidth: 520)
         .bottomBar(back: { onCancel() }) {
-            Button("Add") { add() }
+            Button { add() } label: { Label("Add", systemImage: "plus") }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canAdd)
         }
@@ -352,9 +352,9 @@ struct BatchOutputSheet: View {
         }
         .sheetFrame(minWidth: 460)
         .bottomBar(back: { onCancel() }) {
-            Button("Add outputs") {
+            Button {
                 if let sats = amountSats { onDone(sats) }
-            }
+            } label: { Label("Add outputs", systemImage: "plus") }
             .keyboardShortcut(.defaultAction)
             .disabled(amountSats == nil)
         }
@@ -417,7 +417,7 @@ struct ImportTxSheet: View {
         }
         .sheetFrame(minWidth: 540)
         .bottomBar(back: { onCancel() }) {
-            Button("Import") { onDone(text) }
+            Button { onDone(text) } label: { Label("Import", systemImage: "square.and.arrow.down.on.square") }
                 .keyboardShortcut(.defaultAction)
                 .disabled(text.trimmed.isEmpty)
         }

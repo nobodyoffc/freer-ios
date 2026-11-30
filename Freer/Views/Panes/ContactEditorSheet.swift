@@ -216,15 +216,7 @@ struct ContactEditorSheet: View {
                 Button {
                     Task { await saveAndCarve() }
                 } label: {
-                    if carving {
-                        HStack(spacing: 6) {
-                            ProgressView().controlSize(.small)
-                            Text("Carving…")
-                        }
-                        .frame(width: 120)
-                    } else {
-                        Text(isCarved ? "Carve update" : "Save & carve").frame(width: 120)
-                    }
+                    Label(isCarved ? "Carve update" : "Save & carve", systemImage: "hammer", busy: carving, busyTitle: "Carving…")
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canSave || isPendingCarve)
@@ -303,15 +295,7 @@ struct ContactEditorSheet: View {
         Button {
             Task { await save() }
         } label: {
-            if saving {
-                HStack(spacing: 6) {
-                    ProgressView().controlSize(.small)
-                    Text("Saving…")
-                }
-                .frame(width: 100)
-            } else {
-                Text("Save").frame(width: 100)
-            }
+            Label("Save", systemImage: "square.and.arrow.down", busy: saving, busyTitle: "Saving…")
         }
         .disabled(!canSave)
         .help("Save locally only — nothing is written to the chain.")

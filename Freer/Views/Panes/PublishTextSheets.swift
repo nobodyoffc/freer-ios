@@ -231,13 +231,13 @@ struct PublishTextComposer: View {
         .sheetFrame(width: 640)
         .bottomBar(back: { onDone(.cancelled) }) {
             if !isNewEdition {
-                Button("Save draft") { saveDraft() }
+                Button { saveDraft() } label: { Label("Save draft", systemImage: "square.and.arrow.down") }
                     .disabled(busy || title.trimmingCharacters(in: .whitespaces).isEmpty)
                     .help("Keeps the work on this device. Nothing is uploaded and nothing is carved.")
             }
-            Button(isNewEdition ? "Publish edition" : "Publish") {
+            Button {
                 Task { await publish() }
-            }
+            } label: { Label(isNewEdition ? "Publish edition" : "Publish", systemImage: "square.and.arrow.up", busy: busy) }
             .disabled(!canPublish)
         }
     }

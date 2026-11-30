@@ -156,7 +156,7 @@ struct ConsensusDocumentSheet: View {
         .sheetFrame(width: 640)
         .bottomBar(back: { onClose() }) {
             if editable {
-                Button(saving ? "Saving…" : "Save") { save() }
+                Button { save() } label: { Label(saving ? "Saving…" : "Save", systemImage: "square.and.arrow.down", busy: saving) }
                     .keyboardShortcut(.defaultAction)
                     .disabled(saving || loading || text.isEmpty)
             }

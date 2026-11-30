@@ -66,7 +66,9 @@ struct TxConfirmSheet: View {
         }
         .sheetFrame(minWidth: 580, minHeight: 540)
         .bottomBar(back: { onAnswer(.decline) }) {
-            Button("Approve & sign") { onAnswer(.approve) }
+            Button { onAnswer(.approve) } label: {
+                Label("Approve & sign", systemImage: "signature")
+            }
         }
         .sheet(isPresented: $showPicker) {
             if let session {

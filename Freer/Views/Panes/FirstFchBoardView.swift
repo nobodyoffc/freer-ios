@@ -187,11 +187,7 @@ struct FirstFchBoardView: View {
         Button {
             Task { await refreshBoard() }
         } label: {
-            if loading {
-                ProgressView().controlSize(.small)
-            } else {
-                Label("Refresh", systemImage: "arrow.clockwise")
-            }
+            Label("Refresh", systemImage: "arrow.clockwise", busy: loading)
         }
         .disabled(loading)
     }

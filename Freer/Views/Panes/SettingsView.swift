@@ -76,6 +76,9 @@ struct SettingsView: View {
     /// Mac-wide, not per FID, and saved the moment it is picked: it has
     /// nothing to do with the Save button below.
     @State private var language: AppLanguage = AppLanguage.chosen
+    /// Android's "Button labels": the names under the bottom bar's round
+    /// buttons. For this device, and in effect at once.
+    @AppStorage(ButtonLabels.key) private var showButtonLabels = true
     @State private var autoLockMinutes: String = ""
 
     @State private var saveError: String?
@@ -225,6 +228,13 @@ struct SettingsView: View {
                     .onChange(of: language) { _, picked in
                         AppLanguage.chosen = picked
                     }
+                }
+                LabeledField(
+                    String(localized: "Button labels"),
+                    hint: String(localized: "The names under the round buttons at the bottom of each screen. Turn them off once you know the icons.")
+                ) {
+                    Toggle("", isOn: $showButtonLabels)
+                        .labelsHidden()
                 }
                 if language != AppLanguage.atLaunch {
                     // No button, unlike the Mac: an iOS app cannot start

@@ -219,9 +219,12 @@ struct CarveView: View {
         Button {
             Task { await carve() }
         } label: {
-            Text(busy ? String(localized: "Carving…")
-                 : session.canSign ? String(localized: "Carve") : String(localized: "Build unsigned"))
-                .frame(minHeight: 30)
+            Label(
+                busy ? String(localized: "Carving…")
+                    : session.canSign ? String(localized: "Carve") : String(localized: "Build unsigned"),
+                systemImage: session.canSign ? "hammer" : "doc.badge.gearshape",
+                busy: busy
+            )
         }
         .disabled(!canCarve)
     }

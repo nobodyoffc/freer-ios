@@ -72,10 +72,13 @@ avatar), which keep their own Done.
   of the buttons.
   Sort, filter and search stay at the top. The bar must be applied outside the
   pane's `.padding()`, or it stops short of the screen's edges.
-- Buttons in the bar, and in rows marked `.roundButtons()`, are Android's:
-  round and filled with the accent colour (grey when disabled). A `Label`
-  there shows its icon only. Don't give a button there a style of its own. Actions that are unusual or cannot be undone keep their words
-  (a `Text` with `.frame(minHeight: 30)` to match the icons' height).
+- Buttons in the bar, and in rows marked `.roundButtons()`, are Android's
+  (`BottomBarLabels`): a 46-point circle filled with the accent colour (grey
+  when disabled) holding the icon, with the name in small type beneath it.
+  Settings → Appearance → Button labels hides the names, as on Android.
+  Every button there is a `Label`, never a bare `Text`; a button that is
+  working uses `Label(_:systemImage:busy:busyTitle:)`, which puts a spinner
+  in the circle. Don't give a button there a style of its own.
 - Convert and Tools hold several forms in one pane. Each form names its
   buttons with `.toolBarActions([...])`, Clear first and the operation last,
   and the pane draws them with `.toolBottomBar()` (`ToolFormControls.swift`).

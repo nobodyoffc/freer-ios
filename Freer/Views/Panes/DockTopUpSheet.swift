@@ -147,21 +147,16 @@ struct DockTopUpSheet: View {
     @ViewBuilder
     private var actions: some View {
         if isConfirming {
-            Button("Check now") {
+            Button {
                 appState.retryUnpaidDock(unpaid.dockUrl)
                 onClose()
-            }
+            } label: { Label("Check now", systemImage: "arrow.clockwise") }
             .keyboardShortcut(.defaultAction)
         } else if paidTxid == nil {
             Button {
                 Task { await pay() }
             } label: {
-                if paying {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Label("Pay", systemImage: "arrow.up.right.circle.fill")
-                        .labelStyle(.titleAndIcon)
-                }
+                Label("Pay", systemImage: "arrow.up.right", busy: paying)
             }
             .disabled(topUp == nil || blockReason != nil || paying)
         }

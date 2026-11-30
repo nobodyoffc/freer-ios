@@ -160,7 +160,7 @@ struct NewChatSheet: View {
         .padding(20)
         .sheetFrame(width: 480)
         .bottomBar(back: { onCancel() }) {
-            Button(primaryTitle) { commit() }
+            Button { commit() } label: { Label(primaryTitle, systemImage: "checkmark", busy: working) }
                 .disabled(working || !canCommit)
         }
         .sheet(item: $pick) { request in

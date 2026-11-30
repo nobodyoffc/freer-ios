@@ -89,6 +89,8 @@
 "%@ — %@ announcements to confirm" = "%@——有 %@ 条公告待确认";
 "%@ — 1 announcement" = "%@——1 条公告";
 "%@ — %@ announcements" = "%@——%@ 条公告";
+"Button labels" = "按钮文字";
+"The names under the round buttons at the bottom of each screen. Turn them off once you know the icons." = "每个页面底部圆形按钮下的名称。熟悉图标后可以关闭。";
 
 /* ---- from the Mac app's table ---- */
 

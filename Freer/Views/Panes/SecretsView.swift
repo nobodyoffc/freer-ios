@@ -196,11 +196,7 @@ struct SecretsView: View {
         Button {
             Task { await syncFromChain() }
         } label: {
-            if syncing {
-                ProgressView().controlSize(.small)
-            } else {
-                Label("Refresh", systemImage: "arrow.clockwise")
-            }
+            Label("Refresh", systemImage: "arrow.clockwise", busy: syncing)
         }
         .disabled(syncing || !session.canSign)
         .help(session.canSign

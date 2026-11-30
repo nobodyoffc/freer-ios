@@ -84,14 +84,14 @@ struct SecretEditorSheet: View {
         .sheetFrame(minWidth: 480)
         .bottomBar(back: onCancel) {
             if !isCarved {
-                Button("Save locally") {
+                Button {
                     Task { await save(carve: false) }
-                }
+                } label: { Label("Save locally", systemImage: "square.and.arrow.down") }
                 .disabled(content.isEmpty || working)
             }
-            Button(isCarved ? "Save & carve update" : "Save & carve on-chain") {
+            Button {
                 Task { await save(carve: true) }
-            }
+            } label: { Label(isCarved ? "Save & carve update" : "Save & carve on-chain", systemImage: "hammer", busy: working) }
             .disabled(content.isEmpty || working || isPendingCarve)
             .help(isPendingCarve
                   ? "Wait for the earlier carve to confirm before carving an update"

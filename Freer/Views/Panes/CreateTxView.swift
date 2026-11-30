@@ -311,16 +311,8 @@ struct CreateTxView: View {
                 Button {
                     Task { await submit() }
                 } label: {
-                    if busy {
-                        HStack(spacing: 6) {
-                            ProgressView().controlSize(.small)
-                            Text("Sending…")
-                        }
-                        .frame(width: 110)
-                    } else {
-                        Text(inputSlots.isEmpty ? "Select & Send" : "Send")
-                            .frame(width: 110)
-                    }
+                    Label(inputSlots.isEmpty ? "Select & Send" : "Send", systemImage: "paperplane",
+                          busy: busy, busyTitle: "Sending…")
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canSubmit)
@@ -331,7 +323,7 @@ struct CreateTxView: View {
                 Button {
                     Task { await buildUnsigned() }
                 } label: {
-                    Text(busy ? "Building…" : "Build unsigned").frame(width: 130)
+                    Label("Build unsigned", systemImage: "doc.badge.gearshape", busy: busy, busyTitle: "Building…")
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canSubmit || inputSlots.isEmpty)

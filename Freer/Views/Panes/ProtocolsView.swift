@@ -372,21 +372,17 @@ struct ProtocolsView: View {
             Button {
                 Task { await reload() }
             } label: {
-                if loading {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Label("Refresh", systemImage: "arrow.clockwise")
-                }
+                Label("Refresh", systemImage: "arrow.clockwise", busy: loading)
             }
             .disabled(loading)
             .help("Reload from the chain — with text in the search box, search the whole index for it")
         }
 
         if tab == .mine && session.canSign {
-            Button(selecting ? "Done" : "Select") {
+            Button {
                 selecting.toggle()
                 if !selecting { selection = [] }
-            }
+            } label: { Label(selecting ? "Done" : "Select", systemImage: "checklist") }
             .help("Tick several protocols and stop, recover or close them in one carve — one miner fee for the batch")
         }
 
@@ -394,7 +390,6 @@ struct ProtocolsView: View {
             composing = .new
         } label: {
             Label("Publish", systemImage: "plus")
-                .labelStyle(.titleAndIcon)
         }
         .disabled(!session.canSign)
         .help(session.canSign

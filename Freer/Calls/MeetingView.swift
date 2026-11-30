@@ -349,10 +349,10 @@ struct MemberPickerSheet: View {
         .padding(20)
         .sheetFrame(width: 380)
         .bottomBar(back: { dismiss() }) {
-            Button(confirm) {
+            Button {
                 onPick(members.filter(chosen.contains))
                 dismiss()
-            }
+            } label: { Label(confirm, systemImage: "checkmark") }
             .keyboardShortcut(.defaultAction)
             .disabled(chosen.isEmpty)
         }

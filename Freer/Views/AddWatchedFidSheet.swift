@@ -168,7 +168,7 @@ struct AddWatchedFidSheet: View {
         }
         .sheetFrame(minWidth: 540, minHeight: 420)
         .bottomBar(back: { onCancel() }) {
-            Button("Add") { add() }
+            Button { add() } label: { Label("Add", systemImage: "plus") }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canAdd)
         }

@@ -301,20 +301,18 @@ struct PublishProtocolSheet: View {
         .padding(20)
         .sheetFrame(width: 620)
         .bottomBar(back: { onDone(.cancelled) }) {
-            if busy { ProgressView().controlSize(.small) }
-
             if !target.isUpdate {
                 // An on-chain record has no draft to fall back to:
                 // saving a "draft" of something already published
                 // would make a second row claiming to be the same
                 // protocol.
-                Button(target.spec == nil ? "Save draft" : "Save changes") { saveDraft() }
+                Button { saveDraft() } label: { Label(target.spec == nil ? "Save draft" : "Save changes", systemImage: "square.and.arrow.down") }
                     .disabled(busy || trimmedName.isEmpty)
             }
 
-            Button(target.isUpdate ? "Update on chain" : "Publish on chain") {
+            Button {
                 Task { await carve() }
-            }
+            } label: { Label(target.isUpdate ? "Update on chain" : "Publish on chain", systemImage: "square.and.arrow.up", busy: busy) }
             .keyboardShortcut(.defaultAction)
             .disabled(!canCarve)
         }
@@ -812,8 +810,7 @@ struct CloseProtocolSheet: View {
         .padding(20)
         .sheetFrame(width: 480)
         .bottomBar(back: { onDone(nil) }) {
-            if busy { ProgressView().controlSize(.small) }
-            Button("Close permanently", role: .destructive) { Task { await close() } }
+            Button(role: .destructive) { Task { await close() } } label: { Label("Close permanently", systemImage: "xmark.octagon", busy: busy) }
                 .keyboardShortcut(.defaultAction)
                 .disabled(busy || specs.isEmpty || !session.canSign)
         }

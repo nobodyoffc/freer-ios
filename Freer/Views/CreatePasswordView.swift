@@ -81,15 +81,10 @@ struct CreatePasswordView: View {
             }
             .disabled(creating)
 
-            // Words, not an icon: it makes a vault, which nothing undoes.
             Button {
                 Task { await runCreate() }
             } label: {
-                if creating {
-                    ProgressView().frame(minHeight: 30)
-                } else {
-                    Text("Create").frame(minHeight: 30)
-                }
+                Label("Create", systemImage: "checkmark", busy: creating)
             }
             .disabled(!canCreate)
         }

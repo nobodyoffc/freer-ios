@@ -112,23 +112,22 @@ struct ConsensusSignatureSheet: View {
         }
     }
 
-    /// Leave, Not now, then Agree. All keep their words: two are
-    /// transactions, and the third is easily mistaken for a dismissal.
+    /// Leave, Not now, then Agree.
     @ViewBuilder
     private func requestActions(_ request: ConsensusSignatureRequest) -> some View {
         Button(role: .destructive) { confirmingLeave = true } label: {
-            Text("Leave").frame(minHeight: 30)
+            Label("Leave", systemImage: "rectangle.portrait.and.arrow.right")
         }
         .disabled(working || !session.canSign)
         if !request.isPostponed {
             Button { postpone(request) } label: {
-                Text("Not now").frame(minHeight: 30)
+                Label("Not now", systemImage: "clock")
             }
             .disabled(working)
             .help("Keeps it here and stops it prompting. It comes back if the owner changes the consensus again.")
         }
         Button { agree(request) } label: {
-            Text(working ? "Carving…" : "Agree").frame(minHeight: 30)
+            Label("Agree", systemImage: "signature", busy: working, busyTitle: "Carving…")
         }
         .disabled(working || !session.canSign)
     }

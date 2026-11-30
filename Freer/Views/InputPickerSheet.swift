@@ -125,7 +125,9 @@ struct InputPickerSheet: View {
         }
         .sheetFrame(minWidth: 600, minHeight: 600)
         .bottomBar(back: onCancel) {
-            Button("Use these") { onPick(selectedRows) }
+            Button { onPick(selectedRows) } label: {
+                Label("Use these", systemImage: "checkmark")
+            }
                 .disabled(!canUse)
         }
         .onAppear(perform: load)

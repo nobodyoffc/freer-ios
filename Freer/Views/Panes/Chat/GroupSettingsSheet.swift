@@ -228,7 +228,7 @@ struct GroupSettingsSheet: View {
         .padding(20)
         .sheetFrame(width: 520)
         .bottomBar(back: { onClose() }) {
-            Button(working ? "Carving…" : "Save on-chain") { attemptSave() }
+            Button { attemptSave() } label: { Label(working ? "Carving…" : "Save on-chain", systemImage: "hammer", busy: working) }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canSave)
         }

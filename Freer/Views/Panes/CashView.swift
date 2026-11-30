@@ -192,7 +192,7 @@ struct CashView: View {
     // MARK: - actions
 
     /// The bottom bar, in Android's order: more, reorganise, send — and
-    /// Back after them. Merge / Split keeps its words.
+    /// Back after them.
     @ViewBuilder
     private var actions: some View {
         // Refresh rides in the menu: with a button of its own the row is
@@ -217,7 +217,7 @@ struct CashView: View {
         Button {
             showReorg = true
         } label: {
-            Text("Merge / Split…").frame(minHeight: 30)
+            Label("Merge / Split…", systemImage: "arrow.triangle.merge")
         }
         .disabled(selection.isEmpty)
         .help("Pay yourself, reshaping these cashes into different denominations")

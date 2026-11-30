@@ -99,21 +99,16 @@ struct SignMultisigTxSheet: View {
         .sheetFrame(minWidth: 620, minHeight: 620)
         .bottomBar(back: { onCancel() }) {
             if weCanSign {
-                Button("Sign as me") { sign() }
+                Button { sign() } label: {
+                    Label("Sign as me", systemImage: "signature")
+                }
                     .disabled(busy)
             }
             if let status, status.isComplete {
                 Button {
                     Task { await broadcast() }
                 } label: {
-                    if busy {
-                        HStack(spacing: 6) {
-                            ProgressView().controlSize(.small)
-                            Text("Broadcasting…")
-                        }
-                    } else {
-                        Text("Broadcast")
-                    }
+                    Label("Broadcast", systemImage: "paperplane", busy: busy, busyTitle: "Broadcasting…")
                 }
                 .disabled(busy)
             }

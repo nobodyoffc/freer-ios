@@ -335,11 +335,7 @@ struct TokensView: View {
         Button {
             Task { await refresh() }
         } label: {
-            if loading {
-                ProgressView().controlSize(.small)
-            } else {
-                Label("Refresh", systemImage: "arrow.clockwise")
-            }
+            Label("Refresh", systemImage: "arrow.clockwise", busy: loading)
         }
         .disabled(loading)
 
@@ -347,7 +343,6 @@ struct TokensView: View {
             showDeploySheet = true
         } label: {
             Label("Deploy", systemImage: "plus")
-                .labelStyle(.titleAndIcon)
         }
         .disabled(!session.canSign)
         .help(session.canSign

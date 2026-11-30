@@ -75,11 +75,7 @@ struct ServantTeamsSheet: View {
             Button {
                 Task { await load() }
             } label: {
-                if loading {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Label("Check the chain", systemImage: "arrow.clockwise")
-                }
+                Label("Check the chain", systemImage: "arrow.clockwise", busy: loading)
             }
             .disabled(loading)
         }

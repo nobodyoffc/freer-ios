@@ -819,11 +819,7 @@ struct ChatView: View {
             Button {
                 Task { await syncGroups() }
             } label: {
-                if syncing {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Label("Refresh", systemImage: "arrow.clockwise")
-                }
+                Label("Refresh", systemImage: "arrow.clockwise", busy: syncing)
             }
             .disabled(syncing)
             .help("Pull the \(style.title.lowercased()) this FID belongs to from the chain")
@@ -832,11 +828,7 @@ struct ChatView: View {
         Button {
             Task { await exchange() }
         } label: {
-            if delivering {
-                ProgressView().controlSize(.small)
-            } else {
-                Label("Send & receive", systemImage: "arrow.up.arrow.down")
-            }
+            Label("Send & receive", systemImage: "arrow.up.arrow.down", busy: delivering)
         }
         .disabled(delivering || !session.canSign)
         .help("Park queued messages at their recipients' DOCKs, and collect whatever ours is holding for us")
