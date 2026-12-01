@@ -1,0 +1,8 @@
+{
+  "github": "nobodyoffc/freer-ios",
+  "codes": [
+    { "name": "FreerForIOS", "path": ".", "langs": ["Swift"],
+      "desc": "Freer for iOS: wallet, identity, chat, calls and publishing on Freecash for iPhone and iPad, built on the Swift packages of Freer for macOS.",
+      "protocols": ["FEIP0", "FIMP0", "FUDP0", "FAPI0", "FTSP0", "FVEP0"] }
+  ]
+}
