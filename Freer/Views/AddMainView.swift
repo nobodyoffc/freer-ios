@@ -22,6 +22,9 @@ import FCUI
 ///   - **Passphrase** — derive via Argon2id (recommended) or legacy
 ///     SHA-256 (Android-import only). Same `PhraseKey` we use for
 ///     vanity wallets.
+///   - **Mnemonic** — another wallet's BIP39 phrase: pick its path, page
+///     through its addresses as FID/BTC/ETH/DOGE/LTC/TRX, tick the ones
+///     to keep (``MnemonicImportSection``). The phrase is not saved.
 ///
 /// **One box instead of a Hex tab and a WIF tab**, following Android's
 /// `ImportKeyActivity`: the user rarely knows which encoding they are
@@ -45,6 +48,7 @@ struct AddMainView: View {
         case random = "Random"
         case key = "Key"
         case passphrase = "Passphrase"
+        case mnemonic = "Mnemonic"
         var id: String { rawValue }
     }
 
@@ -69,6 +73,8 @@ struct AddMainView: View {
     @State private var backup: KeyBackup?
     /// Which of ``backup``'s entries to add, by ``KeyBackup/Entry/id``.
     @State private var backupPicks: Set<Int> = []
+    /// The Mnemonic source's phrase, path, page and ticks.
+    @State private var mnemonic = MnemonicImport()
 
     private struct Candidate: Identifiable {
         let prikey: Data
@@ -102,6 +108,8 @@ struct AddMainView: View {
                     candidateList
                 case .key:
                     keyBox
+                case .mnemonic:
+                    MnemonicImportSection(model: mnemonic, disabled: working)
                 case .passphrase:
                     // Shown in the clear: a passphrase that derives a
                     // key is long and full of symbols, and one wrong
@@ -464,6 +472,7 @@ struct AddMainView: View {
                               || (detected == .cipher && !cipherPassword.isEmpty)
                               || (detected == .backup && backupReady)
         case .passphrase: return !phrase.isEmpty
+        case .mnemonic:   return mnemonic.canImport
         }
     }
 
@@ -476,6 +485,10 @@ struct AddMainView: View {
     @MainActor
     private func submit() async {
         guard inputLooksValid, !working else { return }
+        if source == .mnemonic {
+            await submitMnemonic()
+            return
+        }
         if source == .key, detected == .backup, let backup {
             await submitBackup(backup)
             return
@@ -568,6 +581,43 @@ struct AddMainView: View {
         detected = .empty
     }
 
+    /// Derives every ticked address's key, then adds those not already here.
+    @MainActor
+    private func submitMnemonic() async {
+        localError = nil
+        working = true
+        defer { working = false }
+
+        let keys: [MnemonicImport.Key]
+        do {
+            keys = try await mnemonic.deriveTicked()
+        } catch {
+            localError = String(describing: error)
+            return
+        }
+        // A FID already here keeps its own label and settings.
+        let existing = existingMainFids
+        let fresh = keys.filter { !existing.contains($0.fid) }
+        guard !fresh.isEmpty else {
+            if keys.count == 1 {
+                // The one ticked FID is already here: open it, as adding it would.
+                appState.route = .chooseMain
+                await appState.unlockMain(fid: keys[0].fid)
+            } else {
+                localError = String(localized: "Every ticked key is already a main FID here.")
+            }
+            return
+        }
+        guard await NobodyGate.confirm(fresh.map(\.fid), .importKey, session: appState.activeSession) else { return }
+        for key in fresh { _ = NobodyRegistry.shared.claimOwnKeyAlert(key.fid) }
+
+        let baseLabel = label
+        await appState.addMains(fresh.map {
+            ($0.prikey, MnemonicImport.label(base: baseLabel, path: $0.path, count: fresh.count))
+        })
+        mnemonic.clear()
+    }
+
     /// Nonisolated so it can run off the main actor: it reads only the
     /// values handed to it, never the view's state.
     nonisolated private static func derivePrivkey(
@@ -602,6 +652,10 @@ struct AddMainView: View {
 
         case .passphrase:
             return try PhraseKey.privateKey(fromPhrase: phrase, scheme: phraseScheme)
+
+        case .mnemonic:
+            // submitMnemonic adds its keys itself; it never comes here.
+            throw Failure.noSingleKey
         }
     }
 
@@ -620,6 +674,7 @@ struct AddMainView: View {
     enum Failure: Error, CustomStringConvertible {
         case cipherHeldNoKey(wasJson: Bool)
         case noCandidateChosen
+        case noSingleKey
 
         var description: String {
             switch self {
@@ -629,6 +684,8 @@ struct AddMainView: View {
                     : String(localized: "The password opened that backup, but what's inside isn't a prikey.")
             case .noCandidateChosen:
                 return String(localized: "Pick one of the random FIDs first.")
+            case .noSingleKey:
+                return "AddMainView: the Mnemonic source adds its keys itself."
             }
         }
     }
