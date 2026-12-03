@@ -4,6 +4,8 @@
 <dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Freer scans QR codes — a FID, a privkey backup, a signed transaction. The camera runs only while a scan is open.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Freer can open your vault with Face ID instead of the password, if you turn that on in Settings.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Freer records the voice notes you send in a chat, and carries your voice in calls and meetings. The microphone runs only while you record a note or are in a call.</string>
 	<key>UIBackgroundModes</key>
