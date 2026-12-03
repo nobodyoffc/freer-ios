@@ -4108,3 +4108,14 @@
 "You can forward up to %lld messages at a time" = "一次最多转发 %lld 条消息";
 "Forward failed" = "转发失败";
 "Forwarded to %lld chats" = "已转发到 %lld 个会话";
+
+/* Home tile status marks: whether the server behind a tile answered */
+"Waiting for the server" = "正在等待服务器";
+"Couldn't reach the server" = "无法连接服务器";
+"Some servers couldn't be reached" = "部分服务器无法连接";
+"Can't reach the API server %@." = "无法连接 API 服务器 %@。";
+"The cash sync did not reach the chain." = "资金同步未能连上链。";
+"Can't reach %@" = "无法连接 %@";
+"The marked tiles can't load. Tap to choose servers." = "带标记的图标无法加载。点此选择服务器。";
+"unreachable" = "无法连接";
+"waiting for a top-up" = "等待充值";

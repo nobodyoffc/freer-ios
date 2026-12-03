@@ -362,6 +362,12 @@ final class AppState {
     /// can carry "the transcript changed underneath you" from a
     /// non-UI task into SwiftUI.
     private(set) var inboxRevision = 0
+    /// Bumped after every collect, whatever it found: the home tiles'
+    /// status marks re-read the DOCKs' health on it.
+    private(set) var connectionRevision = 0
+    /// The BASE this device could not connect to, for the line above the
+    /// home grid; nil once a connection is made.
+    private(set) var baseUnreachable: String?
 
     /// How many newcomers are waiting on the first-FCH board, for the
     /// identity that opted into looking. Zero when nobody is waiting,
@@ -698,6 +704,31 @@ final class AppState {
         Task { await fetchScheduler.fetchNow() }
     }
 
+    /// A tapped failed mark on a chat tile: show its failing DOCKs as
+    /// waiting, reconnect them now rather than after their cooldown, and
+    /// collect at once.
+    func retryDocks(for type: ImType) {
+        guard let session = activeSession else { return }
+        Task { @MainActor in
+            let registry = session.dockRegistry
+            let failing = await registry.failingDocks(for: type)
+            await registry.markRetrying(failing)
+            connectionRevision += 1
+            if type == .p2p {
+                await registry.clearCooldowns()
+            } else {
+                _ = await registry.retryFailing(type: type)
+            }
+            fetchInboxNow()
+        }
+    }
+
+    /// Try the BASE connection again, as unlocking does.
+    func reconnectBase() async {
+        guard let session = activeSession else { return }
+        await applyFapiSettings(for: session)
+    }
+
     private func applyFetchLayer() {
         guard let fetchScheduler else { return }
         // A new meeting rings only while its card is fresh (VOICE_SPEC Decision 21), so
@@ -729,6 +760,13 @@ final class AppState {
                 // Re-read on the actor each pass, per the note above: the
                 // session may have been locked since the last one.
                 guard let session = await self?.sessionIfCurrent(generation) else { return .none }
+                // However the pass ends, the tiles' status marks re-read it.
+                defer {
+                    Task { @MainActor [weak self] in
+                        guard let self, self.sessionGeneration == generation else { return }
+                        self.connectionRevision += 1
+                    }
+                }
                 do {
                     let report = try await session.courier.collect(
                         as: session.liveFid,
@@ -1085,6 +1123,7 @@ final class AppState {
             return
         }
         lastError = nil
+        StartupTrace.shared.begin()
         let factory = self.fapiFactory
         let generation = sessionGeneration
         do {
@@ -1305,6 +1344,7 @@ final class AppState {
             // "the" live transport here would tear down *its* one.
             guard isCurrent(session, generation) else { return }
             let (_, host, port, _) = candidates[candidates.count - 1]
+            baseUnreachable = "\(host):\(port)"
             lastError = String(localized: "FAPI connect failed: \(lastFailure.map { String(describing: $0) } ?? "no server answered")")
             SystemLog.shared.error(
                 SystemSource.fapi,
@@ -1379,13 +1419,20 @@ final class AppState {
             source: opened.endpoint.source,
             homeBaseDown: opened.endpoint.source != .home && candidates[0].0.source == .home
         )
+        StartupTrace.shared.mark("BASE connected: \(host):\(port)")
+        baseUnreachable = nil
         // Our own DOCK is whatever server we just connected to; the
         // registry needs it by URL so a put aimed there is a plain
         // store rather than a forward to ourselves.
         await session.dockRegistry.configure(
             ownDockUrl: "\(host):\(port)", ownClient: client, connect: connect
         )
+        // Local work plus remembered addresses: a lookup only for a group
+        // whose DOCK has never been seen (see DockRegistry.refresh).
         await session.refreshDockRegistry()
+        StartupTrace.shared.mark("DOCK registry built: \(await session.dockRegistry.registrationCount) entries")
+        // The tiles now know which DOCKs they wait for.
+        connectionRevision += 1
         // The registry work suspends too, so the same question again
         // before starting anything on a timer. What is closed here is
         // the client this call built, never whatever ``liveFapi``
@@ -1400,6 +1447,16 @@ final class AppState {
         // anything lives would spend its first passes fetching from
         // nowhere.
         startFetchScheduler(for: session, generation: generation)
+        StartupTrace.shared.mark("collecting started")
+        // The addresses the registry remembered from earlier launches are
+        // checked now, with collecting already under way; a group that has
+        // moved is collected from its new DOCK at once.
+        Task { @MainActor [weak self] in
+            let moved = await session.dockRegistry.recheckAddresses()
+            guard let self, self.isCurrent(session, generation) else { return }
+            StartupTrace.shared.mark(moved ? "group DOCK addresses re-checked: some moved" : "group DOCK addresses re-checked")
+            if moved { self.fetchInboxNow() }
+        }
         // First moment the bar can actually get real numbers: the
         // cached row went up at unlock, this replaces it. Living as
         // the main, that refresh also brings the home this follows;

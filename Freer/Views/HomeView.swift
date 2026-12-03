@@ -64,6 +64,12 @@ struct HomeView: View {
     @State private var badges = HomeBadges()
     /// The DOCK whose top-up sheet is open.
     @State private var toppingUp: DockRegistry.Unpaid?
+    /// Per chat mode: whether the DOCKs behind its tile have answered.
+    @State private var dockHealth: [ImType: DockRegistry.Health] = [:]
+    /// This screen's cash sync: nil before it has been tried.
+    @State private var cashSync: DockRegistry.Health?
+    /// A failed mark that was tapped: what failed, and how to retry it.
+    @State private var statusPrompt: StatusPrompt?
     /// The getting-started card's own height; zero once it has gone.
     @State private var checklistHeight: CGFloat = 0
 
@@ -114,6 +120,7 @@ struct HomeView: View {
                     }
                     .frame(height: min(checklistHeight, UIScreen.main.bounds.height / 3))
                     .scrollBounceBehavior(.basedOnSize)
+                    baseNotice
                     dockNotices
                 }
                 .padding(.horizontal, 16)
@@ -190,6 +197,28 @@ struct HomeView: View {
         .task(id: appState.liveFid) { await refresh(session) }
         // A background collect filed something.
         .onChange(of: appState.inboxRevision) { _, _ in reloadBadges(session) }
+        // A collect ended, or the DOCKs behind the tiles changed.
+        .onChange(of: appState.connectionRevision) { _, _ in
+            Task { await reloadDockHealth(session) }
+        }
+        // The cash sync needs BASE: on a fresh unlock the home screen is up
+        // before the connection is, and its first try only met the stub.
+        .onChange(of: appState.baseConnection?.service) { _, service in
+            if service != nil, cashSync != .ok, cashSync != .loading {
+                Task { await refreshCash(session) }
+            }
+        }
+        .confirmationDialog(
+            statusPrompt?.title ?? "",
+            isPresented: Binding(get: { statusPrompt != nil }, set: { if !$0 { statusPrompt = nil } }),
+            titleVisibility: .visible,
+            presenting: statusPrompt
+        ) { prompt in
+            Button(String(localized: "Retry")) { retry(prompt.target, session) }
+            Button(String(localized: "Cancel"), role: .cancel) {}
+        } message: { prompt in
+            Text(prompt.detail)
+        }
         .onChange(of: appState.followingUnread) { _, _ in reloadBadges(session) }
         .sheet(item: $toppingUp) { unpaid in
             DockTopUpSheet(session: session, unpaid: unpaid, onClose: { toppingUp = nil })
@@ -467,6 +496,17 @@ struct HomeView: View {
                                 CountBadge(count: count)
                                     .offset(x: 16, y: -6)
                             }
+                            .overlay(alignment: .bottomTrailing) {
+                                if closedReason == nil, let state = status(of: tile) {
+                                    TileStatusMark(state: state)
+                                        .offset(x: 16, y: 6)
+                                        // Ahead of the tile's own tap: a failed mark
+                                        // asks to retry instead of opening the pane.
+                                        .highPriorityGesture(TapGesture().onEnded {
+                                            promptRetry(tile, state: state, session: session)
+                                        }, including: state == .failed || state == .partial ? .all : .subviews)
+                                }
+                            }
                         Text(tile.title)
                             .font(.footnote)
                             .lineLimit(1)
@@ -513,6 +553,39 @@ struct HomeView: View {
     /// again: taking it away at Pay would read as fixed before anything
     /// was credited, and an orange "Top up" still showing would invite
     /// paying twice.
+    /// The BASE this device could not connect to: the one failure that
+    /// marks every server-backed tile, said once here. Opens the settings
+    /// page holding this device's BASE.
+    @ViewBuilder
+    private var baseNotice: some View {
+        if let base = appState.baseUnreachable {
+            Button {
+                appState.openSettings(.identity)
+            } label: {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "icloud.slash")
+                        .font(.title3)
+                        .foregroundStyle(.orange)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(String(localized: "Can't reach \(base)")).font(.callout.weight(.semibold))
+                        Text(String(localized: "The marked tiles can't load. Tap to choose servers."))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     @ViewBuilder
     private var dockNotices: some View {
         ForEach(appState.unpaidDocks) { unpaid in
@@ -584,14 +657,97 @@ struct HomeView: View {
     /// numbers stay, and the pane behind each tile says what went wrong.
     private func refresh(_ session: ActiveSession) async {
         reloadBadges(session)
+        await reloadDockHealth(session)
         // Coins that arrived since the cache was written are what the
         // Cash badge counts, and what the card's balance is waiting for.
-        _ = try? await session.wallet.refreshCashes(forFid: session.liveFid)
+        await refreshCash(session)
         await appState.refreshLiveFidInfo()
         // Throttled in the session: one query a minute, however often
         // this screen comes back.
         await session.refreshTeamAnswers()
         reloadBadges(session)
+    }
+
+    // MARK: - server status marks
+
+    /// Re-read every DOCK-backed tile's health from the registry.
+    private func reloadDockHealth(_ session: ActiveSession) async {
+        var now: [ImType: DockRegistry.Health] = [:]
+        for style in ChatModeStyle.all {
+            if let health = await session.dockRegistry.health(for: style.mode) {
+                now[style.mode] = health
+            }
+        }
+        if now != dockHealth { dockHealth = now }
+    }
+
+    /// Sync the cashes, keeping the Cash tile's mark in step. Waits for
+    /// BASE: before it is connected the call could only fail.
+    private func refreshCash(_ session: ActiveSession) async {
+        guard appState.baseConnection != nil else {
+            if cashSync == nil { cashSync = .loading }
+            return
+        }
+        cashSync = .loading
+        do {
+            _ = try await session.wallet.refreshCashes(forFid: session.liveFid)
+            cashSync = .ok
+        } catch {
+            cashSync = .failed
+        }
+        reloadBadges(session)
+    }
+
+    /// What the mark on `tile` says, or nil for a tile with no server behind it.
+    private func status(of tile: HomeTile) -> DockRegistry.Health? {
+        let baseDown = appState.baseUnreachable != nil
+        switch tile.target {
+        case .chat(let mode):
+            return baseDown ? .failed : dockHealth[mode]
+        case .pane(.cash):
+            return baseDown ? .failed : (cashSync == .ok ? nil : cashSync)
+        case .pane(.mail):
+            // Cmail syncs when its pane opens; here only BASE is in question.
+            return baseDown ? .failed : nil
+        default:
+            return nil
+        }
+    }
+
+    private func promptRetry(_ tile: HomeTile, state: DockRegistry.Health, session: ActiveSession) {
+        guard state == .failed || state == .partial else { return }
+        Task {
+            var reasons: [String] = []
+            if let base = appState.baseUnreachable {
+                reasons = [String(localized: "Can't reach the API server \(base).")]
+            } else if case .chat(let mode) = tile.target {
+                reasons = await session.dockRegistry.failureReasons(for: mode)
+            } else if case .pane(.cash) = tile.target {
+                reasons = [String(localized: "The cash sync did not reach the chain.")]
+            }
+            statusPrompt = StatusPrompt(
+                target: tile.target,
+                title: state == .partial
+                    ? String(localized: "Some servers couldn't be reached")
+                    : String(localized: "Couldn't reach the server"),
+                detail: reasons.joined(separator: "\n")
+            )
+        }
+    }
+
+    private func retry(_ target: HomeTile.Target, _ session: ActiveSession) {
+        if appState.baseUnreachable != nil {
+            Task { await appState.reconnectBase() }
+            return
+        }
+        switch target {
+        case .chat(let mode):
+            appState.retryDocks(for: mode)
+        case .pane(.cash):
+            Task { await refreshCash(session) }
+        default:
+            break
+        }
     }
 
     private func open(_ tile: HomeTile) {
@@ -732,6 +888,46 @@ struct HomeBadges: Equatable {
         case .pane(.todo): return todo
         case .chat(let mode): return unread[mode, default: 0] + awaiting[mode, default: 0]
         case .pane, .pay, .receive, .totp: return 0
+        }
+    }
+}
+
+/// A tapped failed mark, waiting for Retry or Cancel.
+struct StatusPrompt {
+    let target: HomeTile.Target
+    let title: String
+    let detail: String
+}
+
+/// The bottom corner of a server-backed tile: a spinner until its server
+/// first answers, a struck-through cloud when it could not be reached —
+/// red when nothing behind the tile answered, orange when part of it did.
+/// Android's `TileStatusMark`. Nothing once all is well.
+struct TileStatusMark: View {
+    let state: DockRegistry.Health
+
+    var body: some View {
+        switch state {
+        case .loading:
+            ProgressView()
+                .controlSize(.mini)
+                .frame(width: 18, height: 18)
+                .background(Circle().fill(.background))
+                .accessibilityLabel(String(localized: "Waiting for the server"))
+        case .failed, .partial:
+            Image(systemName: "icloud.slash")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(state == .partial ? Color.orange : Color.red)
+                .frame(width: 18, height: 18)
+                .background(Circle().fill(.background))
+                .overlay(Circle().stroke(.separator, lineWidth: 0.5))
+                .contentShape(Circle())
+                .accessibilityLabel(state == .partial
+                    ? String(localized: "Some servers couldn't be reached")
+                    : String(localized: "Couldn't reach the server"))
+                .accessibilityAddTraits(.isButton)
+        case .ok:
+            EmptyView()
         }
     }
 }
