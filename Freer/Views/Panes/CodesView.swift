@@ -24,7 +24,7 @@ import FCUI
 /// records, so it is pickable from the protocol registry rather than
 /// only typeable, and it is shown on every row.
 ///
-/// **Four tabs, two of them local.** Registry and Mine are chain
+/// **Four tabs, two of them local.** Discover and Mine are chain
 /// queries. Drafts are records composed here and never carved; Hidden is
 /// a local decision to stop looking at rows that carry on existing.
 /// Android gives Stopped and Hidden an activity each — 848 lines of
@@ -37,7 +37,7 @@ struct CodesView: View {
     private static let pageSize = 25
 
     private enum Tab: String, CaseIterable, Identifiable {
-        case registry = "Registry"
+        case discover = "Discover"
         /// The records this identity chose to keep, in its own order —
         /// ``FavoritesStore``, local only.
         case favorites = "Favorites"
@@ -46,7 +46,7 @@ struct CodesView: View {
         case hidden = "Hidden"
         var id: String { rawValue }
 
-        var isChainQuery: Bool { self == .registry || self == .mine }
+        var isChainQuery: Bool { self == .discover || self == .mine }
     }
 
     /// Which lifecycle state the chain query asks for. Its own control
@@ -91,7 +91,7 @@ struct CodesView: View {
         }
     }
 
-    @State private var tab: Tab = .registry
+    @State private var tab: Tab = .discover
     @State private var fav = FavoritesModel(kind: .code)
     @State private var stateFilter: StateFilter = .live
 
@@ -163,8 +163,6 @@ struct CodesView: View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
             Divider()
-            toolbar
-            if chainQuery != nil { chainSearchChip }
             statusLine
             banner
 
@@ -195,6 +193,9 @@ struct CodesView: View {
             }
 
             Spacer(minLength: 0)
+            // At the bottom, above the buttons: in reach of the thumb.
+            if chainQuery != nil { chainSearchChip }
+            toolbar
         }
         .padding()
         .sheetFrame(minWidth: 680)
@@ -311,65 +312,65 @@ struct CodesView: View {
     // MARK: - toolbar
 
     private var toolbar: some View {
-        FlowRow(spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
+            FlowRow(spacing: 12) {
+                SearchField(String(localized: "Search name, description, language…"), text: $searchText, minWidth: 150)
+                    .onSubmit {
+                        guard tab.isChainQuery else { return }
+                        Task { await searchChain() }
+                    }
+                    .help(tab.isChainQuery
+                          ? "Filters the rows loaded here. Return or Refresh searches the whole index."
+                          : "Filters the rows listed here.")
+
+                if tab.isChainQuery {
+                    // The state picker rides in the toolbar rather than
+                    // inside the Chain menu, where it started. "Where are my
+                    // stopped records" had no answer you could see, and a
+                    // filter parked behind a button labelled Chain reads as
+                    // part of chain search rather than as the thing that
+                    // decides which rows are on screen. Stopped and Hidden
+                    // are each a whole activity in Android; here they are
+                    // this one control, so it has to be visible.
+                    Picker("", selection: $stateFilter) {
+                        ForEach(StateFilter.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .fixedSize()
+                    .help("Live, stopped, closed or all — pick Stopped to find records to recover")
+
+                    Menu {
+                        Picker("Search in", selection: $inField) {
+                            Text("Any field").tag(CodeService.Field?.none)
+                            ForEach(CodeService.Field.searchable) {
+                                Text($0.label).tag(CodeService.Field?.some($0))
+                            }
+                        }
+                        Picker("Sort by", selection: $sortField) {
+                            Text("Height (default)").tag(CodeService.Field?.none)
+                            ForEach(CodeService.Field.sortable) {
+                                Text($0.label).tag(CodeService.Field?.some($0))
+                            }
+                        }
+                        Toggle("Oldest first", isOn: $ascending)
+                        Divider()
+                        Button("Search chain") { Task { await searchChain() } }
+                            .disabled(searchText.trimmingCharacters(in: .whitespaces).isEmpty)
+                    } label: {
+                        Label("Chain", systemImage: "line.3.horizontal.decrease.circle")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .help("Filter by state, and take this text to the chain index with a field and sort of your choosing")
+                }
+            }
+            // Tabs last, nearest the buttons.
             // Chips rather than a segmented control: five tabs are
             // wider than a phone.
             ChoiceChips("Tab", selection: $tab, options: Tab.allCases.map {
                 ($0, Bundle.main.localizedString(forKey: $0.rawValue, value: nil, table: nil))
             })
-
-            Spacer(minLength: 8)
-
-            SearchField(String(localized: "Search name, description, language…"), text: $searchText, minWidth: 150)
-                .onSubmit {
-                    guard tab.isChainQuery else { return }
-                    Task { await searchChain() }
-                }
-                .help(tab.isChainQuery
-                      ? "Filters the rows loaded here. Return or Refresh searches the whole index."
-                      : "Filters the rows listed here.")
-
-            if tab.isChainQuery {
-                // The state picker rides in the toolbar rather than
-                // inside the Chain menu, where it started. "Where are my
-                // stopped records" had no answer you could see, and a
-                // filter parked behind a button labelled Chain reads as
-                // part of chain search rather than as the thing that
-                // decides which rows are on screen. Stopped and Hidden
-                // are each a whole activity in Android; here they are
-                // this one control, so it has to be visible.
-                Picker("", selection: $stateFilter) {
-                    ForEach(StateFilter.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .fixedSize()
-                .help("Live, stopped, closed or all — pick Stopped to find records to recover")
-
-                Menu {
-                    Picker("Search in", selection: $inField) {
-                        Text("Any field").tag(CodeService.Field?.none)
-                        ForEach(CodeService.Field.searchable) {
-                            Text($0.label).tag(CodeService.Field?.some($0))
-                        }
-                    }
-                    Picker("Sort by", selection: $sortField) {
-                        Text("Height (default)").tag(CodeService.Field?.none)
-                        ForEach(CodeService.Field.sortable) {
-                            Text($0.label).tag(CodeService.Field?.some($0))
-                        }
-                    }
-                    Toggle("Oldest first", isOn: $ascending)
-                    Divider()
-                    Button("Search chain") { Task { await searchChain() } }
-                        .disabled(searchText.trimmingCharacters(in: .whitespaces).isEmpty)
-                } label: {
-                    Label("Chain", systemImage: "line.3.horizontal.decrease.circle")
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                .help("Filter by state, and take this text to the chain index with a field and sort of your choosing")
-            }
         }
     }
 
@@ -849,7 +850,7 @@ struct CodesView: View {
             // window with the small subset you happen to own, and the
             // next offline open would show four rows where the chain has
             // four hundred.
-            if tab == .registry, stateFilter == .live {
+            if tab == .discover, stateFilter == .live {
                 try? session.codes.saveWindow(kept)
             }
             await resolveNames(for: kept)
@@ -951,7 +952,7 @@ struct CodesView: View {
             // resets it to the first page; pages loaded after that are
             // appended, so going offline mid-scroll keeps everything
             // already fetched.
-            if tab == .registry, stateFilter == .live, chainQuery == nil {
+            if tab == .discover, stateFilter == .live, chainQuery == nil {
                 try? session.codes.saveWindow(rows)
             }
             cursor = page.last
@@ -1091,7 +1092,7 @@ struct CodesView: View {
     private var emptyCard: some View {
         card {
             switch tab {
-            case .registry:
+            case .discover:
                 Label("Nothing \(stateFilter.rawValue.lowercased()) in the code registry", systemImage: "chevron.left.forwardslash.chevron.right")
                     .font(.headline)
                 Text("A code record registers an implementation: its name, version, the languages it is written in, the protocols it speaks, and where to fetch it. The chain holds the claim and the digest — not the code, which would not fit and would not be worth putting there if it did.")

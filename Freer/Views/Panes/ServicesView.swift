@@ -28,7 +28,7 @@ import FCUI
 /// records have no analogue of, which is also why the byte budget bites
 /// soonest here.
 ///
-/// **Four tabs, two of them local.** Registry and Mine are chain
+/// **Four tabs, two of them local.** Discover and Mine are chain
 /// queries. Drafts are records composed here and never carved; Hidden is
 /// a local decision to stop looking at rows that carry on existing.
 /// Android gives Stopped and Hidden an activity each — 982 lines
@@ -40,7 +40,7 @@ struct ServicesView: View {
     private static let pageSize = 25
 
     private enum Tab: String, CaseIterable, Identifiable {
-        case registry = "Registry"
+        case discover = "Discover"
         /// The records this identity chose to keep, in its own order —
         /// ``FavoritesStore``, local only.
         case favorites = "Favorites"
@@ -49,7 +49,7 @@ struct ServicesView: View {
         case hidden = "Hidden"
         var id: String { rawValue }
 
-        var isChainQuery: Bool { self == .registry || self == .mine }
+        var isChainQuery: Bool { self == .discover || self == .mine }
     }
 
     /// Which lifecycle state the chain query asks for. Its own control
@@ -122,7 +122,7 @@ struct ServicesView: View {
         }
     }
 
-    @State private var tab: Tab = .registry
+    @State private var tab: Tab = .discover
     @State private var fav = FavoritesModel(kind: .service)
     @State private var stateFilter: StateFilter = .live
     @State private var componentFilter: ComponentFilter = .any
@@ -194,8 +194,6 @@ struct ServicesView: View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
             Divider()
-            toolbar
-            if chainQuery != nil { chainSearchChip }
             statusLine
             banner
 
@@ -226,6 +224,9 @@ struct ServicesView: View {
             }
 
             Spacer(minLength: 0)
+            // At the bottom, above the buttons: in reach of the thumb.
+            if chainQuery != nil { chainSearchChip }
+            toolbar
         }
         .padding()
         .sheetFrame(minWidth: 680)
@@ -347,69 +348,69 @@ struct ServicesView: View {
     // MARK: - toolbar
 
     private var toolbar: some View {
-        FlowRow(spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
+            FlowRow(spacing: 12) {
+                SearchField(String(localized: "Search name, description, component…"), text: $searchText, minWidth: 150)
+                    .onSubmit {
+                        guard tab.isChainQuery else { return }
+                        Task { await searchChain() }
+                    }
+                    .help(tab.isChainQuery
+                          ? "Filters the rows loaded here. Return or Refresh searches the whole index."
+                          : "Filters the rows listed here.")
+
+                if tab.isChainQuery {
+                    // The component picker is the first control rather than a
+                    // menu item: "find me a DOCK" is what this index is
+                    // mostly asked, and it is the one narrowing that has no
+                    // equivalent on the other three Construct panes.
+                    Picker("", selection: $componentFilter) {
+                        ForEach(ComponentFilter.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .fixedSize()
+                    .help("Narrow to services that actually offer one component — matched against the component list, not the type")
+
+                    Picker("", selection: $stateFilter) {
+                        ForEach(StateFilter.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .fixedSize()
+                    .help("Live, stopped, closed or all — pick Stopped to find records to recover")
+
+                    Menu {
+                        Picker("Search in", selection: $inField) {
+                            Text("Any field").tag(ServiceRegistry.Field?.none)
+                            ForEach(ServiceRegistry.Field.searchable) {
+                                Text($0.label).tag(ServiceRegistry.Field?.some($0))
+                            }
+                        }
+                        Picker("Sort by", selection: $sortField) {
+                            Text("Height (default)").tag(ServiceRegistry.Field?.none)
+                            ForEach(ServiceRegistry.Field.sortable) {
+                                Text($0.label).tag(ServiceRegistry.Field?.some($0))
+                            }
+                        }
+                        Toggle("Oldest first", isOn: $ascending)
+                        Divider()
+                        Button("Search chain") { Task { await searchChain() } }
+                            .disabled(searchText.trimmingCharacters(in: .whitespaces).isEmpty)
+                    } label: {
+                        Label("Chain", systemImage: "line.3.horizontal.decrease.circle")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .help("Take this text to the chain index with a field and sort of your choosing")
+                }
+            }
+            // Tabs last, nearest the buttons.
             // Chips rather than a segmented control: five tabs are
             // wider than a phone.
             ChoiceChips("Tab", selection: $tab, options: Tab.allCases.map {
                 ($0, Bundle.main.localizedString(forKey: $0.rawValue, value: nil, table: nil))
             })
-
-            Spacer(minLength: 8)
-
-            SearchField(String(localized: "Search name, description, component…"), text: $searchText, minWidth: 150)
-                .onSubmit {
-                    guard tab.isChainQuery else { return }
-                    Task { await searchChain() }
-                }
-                .help(tab.isChainQuery
-                      ? "Filters the rows loaded here. Return or Refresh searches the whole index."
-                      : "Filters the rows listed here.")
-
-            if tab.isChainQuery {
-                // The component picker is the first control rather than a
-                // menu item: "find me a DOCK" is what this index is
-                // mostly asked, and it is the one narrowing that has no
-                // equivalent on the other three Construct panes.
-                Picker("", selection: $componentFilter) {
-                    ForEach(ComponentFilter.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .fixedSize()
-                .help("Narrow to services that actually offer one component — matched against the component list, not the type")
-
-                Picker("", selection: $stateFilter) {
-                    ForEach(StateFilter.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .fixedSize()
-                .help("Live, stopped, closed or all — pick Stopped to find records to recover")
-
-                Menu {
-                    Picker("Search in", selection: $inField) {
-                        Text("Any field").tag(ServiceRegistry.Field?.none)
-                        ForEach(ServiceRegistry.Field.searchable) {
-                            Text($0.label).tag(ServiceRegistry.Field?.some($0))
-                        }
-                    }
-                    Picker("Sort by", selection: $sortField) {
-                        Text("Height (default)").tag(ServiceRegistry.Field?.none)
-                        ForEach(ServiceRegistry.Field.sortable) {
-                            Text($0.label).tag(ServiceRegistry.Field?.some($0))
-                        }
-                    }
-                    Toggle("Oldest first", isOn: $ascending)
-                    Divider()
-                    Button("Search chain") { Task { await searchChain() } }
-                        .disabled(searchText.trimmingCharacters(in: .whitespaces).isEmpty)
-                } label: {
-                    Label("Chain", systemImage: "line.3.horizontal.decrease.circle")
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                .help("Take this text to the chain index with a field and sort of your choosing")
-            }
         }
     }
 
@@ -935,7 +936,7 @@ struct ServicesView: View {
             // window with the small subset you happen to own; caching a
             // DOCK-only page would leave the offline pane claiming the
             // chain has nothing but DOCKs.
-            if tab == .registry, stateFilter == .live, componentFilter == .any {
+            if tab == .discover, stateFilter == .live, componentFilter == .any {
                 try? session.services.saveWindow(kept)
             }
             await resolveNames(for: kept)
@@ -1040,7 +1041,7 @@ struct ServicesView: View {
             // resets it to the first page; pages loaded after that are
             // appended, so going offline mid-scroll keeps everything
             // already fetched.
-            if tab == .registry, stateFilter == .live, componentFilter == .any, chainQuery == nil {
+            if tab == .discover, stateFilter == .live, componentFilter == .any, chainQuery == nil {
                 try? session.services.saveWindow(rows)
             }
             cursor = page.last
@@ -1188,7 +1189,7 @@ struct ServicesView: View {
     private var emptyCard: some View {
         card {
             switch tab {
-            case .registry:
+            case .discover:
                 Label(
                     componentFilter == .any
                         ? "Nothing \(stateFilter.rawValue.lowercased()) in the service registry"

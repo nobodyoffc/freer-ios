@@ -116,8 +116,6 @@ struct PublishMediaView: View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
             Divider()
-            toolbar
-            if chainQuery != nil { chainSearchChip }
             statusLine
             banner
 
@@ -148,6 +146,9 @@ struct PublishMediaView: View {
             }
 
             Spacer(minLength: 0)
+            // At the bottom, above the buttons: in reach of the thumb.
+            if chainQuery != nil { chainSearchChip }
+            toolbar
         }
         .padding()
         .sheetFrame(minWidth: 640)
@@ -243,43 +244,43 @@ struct PublishMediaView: View {
     // MARK: - toolbar
 
     private var toolbar: some View {
-        FlowRow(spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
+            FlowRow(spacing: 12) {
+                SearchField(String(localized: "Search title, summary, FID…"), text: $searchText, minWidth: 150)
+                    .help("Filters the rows loaded here. Search chain looks through the whole index.")
+
+                if !tab.isLocal {
+                    Menu {
+                        Picker("Search in", selection: $inField) {
+                            Text("Any field").tag(PublishService.Field?.none)
+                            ForEach(PublishService.Field.searchableForMedia) {
+                                Text($0.label).tag(PublishService.Field?.some($0))
+                            }
+                        }
+                        Picker("Sort by", selection: $sortField) {
+                            Text("Height (default)").tag(PublishService.Field?.none)
+                            ForEach(PublishService.Field.sortable) {
+                                Text($0.label).tag(PublishService.Field?.some($0))
+                            }
+                        }
+                        Toggle("Oldest first", isOn: $ascending)
+                        Divider()
+                        Button("Search chain") { Task { await searchChain() } }
+                            .disabled(searchText.trimmingCharacters(in: .whitespaces).isEmpty)
+                    } label: {
+                        Label("Chain", systemImage: "line.3.horizontal.decrease.circle")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .help("Take this text to the chain index, with a field and sort of your choosing")
+                }
+            }
+            // Tabs last, nearest the buttons.
             // Chips rather than a segmented control: five tabs (four
             // here for statements) are wider than a phone.
             ChoiceChips("Tab", selection: $tab, options: Tab.allCases.map {
                 ($0, Bundle.main.localizedString(forKey: $0.rawValue, value: nil, table: nil))
             })
-
-            Spacer(minLength: 8)
-
-            SearchField(String(localized: "Search title, summary, FID…"), text: $searchText, minWidth: 150)
-                .help("Filters the rows loaded here. Search chain looks through the whole index.")
-
-            if !tab.isLocal {
-                Menu {
-                    Picker("Search in", selection: $inField) {
-                        Text("Any field").tag(PublishService.Field?.none)
-                        ForEach(PublishService.Field.searchableForMedia) {
-                            Text($0.label).tag(PublishService.Field?.some($0))
-                        }
-                    }
-                    Picker("Sort by", selection: $sortField) {
-                        Text("Height (default)").tag(PublishService.Field?.none)
-                        ForEach(PublishService.Field.sortable) {
-                            Text($0.label).tag(PublishService.Field?.some($0))
-                        }
-                    }
-                    Toggle("Oldest first", isOn: $ascending)
-                    Divider()
-                    Button("Search chain") { Task { await searchChain() } }
-                        .disabled(searchText.trimmingCharacters(in: .whitespaces).isEmpty)
-                } label: {
-                    Label("Chain", systemImage: "line.3.horizontal.decrease.circle")
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                .help("Take this text to the chain index, with a field and sort of your choosing")
-            }
         }
     }
 
