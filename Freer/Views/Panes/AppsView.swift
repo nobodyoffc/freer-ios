@@ -42,6 +42,9 @@ struct AppsView: View {
 
     private enum Tab: String, CaseIterable, Identifiable {
         case registry = "Registry"
+        /// The records this identity chose to keep, in its own order —
+        /// ``FavoritesStore``, local only.
+        case favorites = "Favorites"
         case mine = "Mine"
         case drafts = "Drafts"
         case hidden = "Hidden"
@@ -93,6 +96,7 @@ struct AppsView: View {
     }
 
     @State private var tab: Tab = .registry
+    @State private var fav = FavoritesModel(kind: .app)
     @State private var stateFilter: StateFilter = .live
 
     @State private var rows: [AppRecord] = []
@@ -144,6 +148,7 @@ struct AppsView: View {
         switch tab {
         case .drafts: return drafts
         case .hidden: return hiddenRows
+        case .favorites: return fav.records(as: AppRecord.self)
         default:      return rows.filter { !hiddenIds.contains($0.id) }
         }
     }
@@ -199,6 +204,7 @@ struct AppsView: View {
         .sheetFrame(minWidth: 680)
         .bottomBar { actions }
         .onAppear {
+            fav.load(session)
             guard !didAutoLoad else { return }
             didAutoLoad = true
             loadLocal()
@@ -214,6 +220,7 @@ struct AppsView: View {
             clearRows()
             loadLocal()
             if tab.isChainQuery { Task { await refresh() } }
+            if tab == .favorites { Task { await fav.refresh(session, as: AppRecord.self) } }
         }
         .onChange(of: stateFilter) { _, _ in
             guard tab.isChainQuery else { return }
@@ -309,12 +316,11 @@ struct AppsView: View {
 
     private var toolbar: some View {
         FlowRow(spacing: 12) {
-            Picker("", selection: $tab) {
-                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 320)
+            // Chips rather than a segmented control: five tabs are
+            // wider than a phone.
+            ChoiceChips("Tab", selection: $tab, options: Tab.allCases.map {
+                ($0, Bundle.main.localizedString(forKey: $0.rawValue, value: nil, table: nil))
+            })
 
             Spacer(minLength: 8)
 
@@ -384,6 +390,16 @@ struct AppsView: View {
             .help("Reload from the chain — with text in the search box, search the whole index for it")
         }
 
+        if tab == .favorites {
+            Button {
+                Task { await fav.refresh(session, as: AppRecord.self) }
+            } label: {
+                Label("Refresh", systemImage: "arrow.clockwise", busy: fav.refreshing)
+            }
+            .disabled(fav.refreshing)
+            .help("Read your favorites again from the chain")
+        }
+
         if tab == .mine && session.canSign {
             Button {
                 selecting.toggle()
@@ -421,6 +437,8 @@ struct AppsView: View {
     private var statusLine: some View {
         HStack(spacing: 10) {
             switch tab {
+            case .favorites:
+                FavoritesStatusLine(model: fav, filtering: !searchText.trimmingCharacters(in: .whitespaces).isEmpty)
             case .drafts:
                 Text("\(drafts.count) draft\(drafts.count == 1 ? "" : "s") — nothing here is on the chain")
                     .font(.caption).foregroundStyle(.secondary)
@@ -479,6 +497,8 @@ struct AppsView: View {
                     row(app)
                         .padding(.vertical, 10)
                         .padding(.horizontal, 16)
+                        .favoriteReorder(fav, session: session, id: app.id,
+                                         enabled: tab == .favorites && searchText.trimmingCharacters(in: .whitespaces).isEmpty)
                     Divider()
                 }
                 if tab.isChainQuery {
@@ -625,6 +645,13 @@ struct AppsView: View {
             if app.onChain == false { composing = .draft(app) } else { detail = app }
         }
         .contextMenu {
+            if app.onChain != false {
+                FavoriteMenuItems(model: fav, session: session, id: app.id, record: app,
+                                  ordering: tab == .favorites) { note in
+                    actionError = nil
+                    actionNote = note
+                }
+            }
             if app.onChain == false {
                 Button("Edit draft") { composing = .draft(app) }
             }
@@ -653,6 +680,12 @@ struct AppsView: View {
     private func actions(for app: AppRecord) -> some View {
         let busy = busyId == app.id
         HStack(spacing: 8) {
+            if app.onChain != false {
+                FavoriteToggle(model: fav, session: session, id: app.id, record: app) { note in
+                    actionError = nil
+                    actionNote = note
+                }
+            }
             if app.onChain == false {
                 Button {
                     composing = .draft(app)
@@ -727,6 +760,11 @@ struct AppsView: View {
     /// this to me" before "what state is it in".
     private func chips(for app: AppRecord) -> [(String, Color)] {
         var out: [(String, Color)] = []
+        if tab == .favorites && fav.isMissing(app.id) {
+            out.append((String(localized: "Not found"), .orange))
+        } else if tab != .favorites && fav.contains(app.id) {
+            out.append((String(localized: "Favorite"), .yellow))
+        }
         if app.owner == session.liveFid { out.append((String(localized: "Mine"), .blue)) }
         if app.waiters?.contains(session.liveFid) == true { out.append((String(localized: "Waiter"), .teal)) }
 
@@ -1122,6 +1160,8 @@ struct AppsView: View {
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
+            case .favorites:
+                FavoritesEmptyContent()
             case .drafts:
                 Label("No drafts", systemImage: "doc.text")
                     .font(.headline)
