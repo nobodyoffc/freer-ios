@@ -15,6 +15,8 @@ struct ContactsView: View {
     let session: ActiveSession
 
     @State private var rows: [Contact] = []
+    @State private var sortKey: ContactSort?
+    @State private var ascending = false
     @State private var loadError: String?
     @State private var search: String = ""
 
@@ -48,6 +50,11 @@ struct ContactsView: View {
 
     private var filtered: [Contact] {
         let q = search.trimmingCharacters(in: .whitespaces)
+        guard let key = sortKey else { return matching(q) }
+        return LocalSort.sorted(matching(q), ascending: ascending, by: key.value)
+    }
+
+    private func matching(_ q: String) -> [Contact] {
         guard !q.isEmpty else { return rows }
         let needle = q.lowercased()
         return rows.filter { c in
@@ -61,7 +68,6 @@ struct ContactsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
 
             FlowRow(spacing: 12) {
                 Text("Contacts").font(.headline)
@@ -74,7 +80,6 @@ struct ContactsView: View {
                         .background(Capsule().fill(Color.secondary.opacity(0.15)))
                 }
                 Spacer()
-                SearchField(String(localized: "Search name, FID, title…"), text: $search)
             }
 
             if let err = syncError {
@@ -106,6 +111,12 @@ struct ContactsView: View {
             }
 
             Spacer()
+            // Android's search and sort rows, at the bottom above the bar.
+            VStack(alignment: .leading, spacing: 10) {
+                SearchRow(prompt: String(localized: "Search name, FID, title…"), text: $search)
+                SortChips(field: $sortKey, ascending: $ascending, fields: ContactSort.allCases,
+                          label: { $0.label }, defaultLabel: String(localized: "Default"))
+            }
         }
         .padding()
         .sheetFrame(minWidth: 520)

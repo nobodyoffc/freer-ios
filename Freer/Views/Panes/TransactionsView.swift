@@ -29,14 +29,21 @@ struct TransactionsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
-            tabPicker
             header
             content
+            Spacer(minLength: 0)
+            tabPicker
         }
         .padding()
         .sheetFrame(minWidth: 480)
         .bottomBar {
+            Button {
+                Task { await refresh() }
+            } label: {
+                Label("Refresh", systemImage: "arrow.clockwise", busy: loading)
+            }
+            .disabled(loading)
+
             // A new transaction, composed by hand: the Send pane's
             // Advanced form, opened in its place.
             Button {
@@ -67,14 +74,13 @@ struct TransactionsView: View {
         }
     }
 
+    /// The tabs, at the bottom above the bar as on Android.
     private var tabPicker: some View {
-        Picker("", selection: $kind) {
-            Text("All").tag(WalletService.ActivityKind.all)
-            Text("Incomes").tag(WalletService.ActivityKind.incomes)
-            Text("Expenses").tag(WalletService.ActivityKind.expenses)
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        ChoiceChips("Tab", selection: $kind, options: [
+            (WalletService.ActivityKind.all, String(localized: "All")),
+            (.incomes, String(localized: "Incomes")),
+            (.expenses, String(localized: "Expenses"))
+        ], scrolls: true)
     }
 
     private func loadCacheIfNeeded() {
@@ -102,12 +108,7 @@ struct TransactionsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            Button {
-                Task { await refresh() }
-            } label: {
-                Label("Refresh", systemImage: "arrow.clockwise", busy: loading)
-            }
-            .disabled(loading)
+            if loading { ProgressView().controlSize(.small) }
         }
     }
 

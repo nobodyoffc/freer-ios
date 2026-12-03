@@ -70,7 +70,10 @@ avatar), which keep their own Done.
   itself. A sheet passes what its Cancel/Close did: `.bottomBar(back:) { … }`.
   A More menu can go in `.bottomBar(more: { … }) { … }`, which puts it first
   of the buttons.
-  Sort, filter and search stay at the top. The bar must be applied outside the
+  A list's search and sort rows are Android's and sit at the bottom, above
+  the tabs (`Platform/RecordControls.swift`: `SearchRow` — box, field menu,
+  chain-search magnifier — and `SortChips`, tap again to flip ↓/↑); no Mac
+  Chain/Sort menus on iOS. The bar must be applied outside the
   pane's `.padding()`, or it stops short of the screen's edges.
 - Buttons in the bar, and in rows marked `.roundButtons()`, are Android's
   (`BottomBarLabels`): a 46-point circle filled with the accent colour (grey

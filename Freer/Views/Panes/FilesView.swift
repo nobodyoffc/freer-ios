@@ -19,6 +19,8 @@ struct FilesView: View {
     let session: ActiveSession
 
     @State private var rows: [Hat] = []
+    @State private var sortKey: FileSort?
+    @State private var ascending = false
     @State private var statuses: [String: RowStatus] = [:]
     @State private var loadError: String?
     @State private var search = ""
@@ -107,8 +109,6 @@ struct FilesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
-            toolbar
             if let banner { bannerView(banner) }
             if let loadError {
                 card {
@@ -120,6 +120,12 @@ struct FilesView: View {
                 list
             }
             Spacer(minLength: 0)
+            // Android's search and sort rows, at the bottom above the bar.
+            VStack(alignment: .leading, spacing: 10) {
+                SearchRow(prompt: String(localized: "Search name, description, type, location…"), text: $search)
+                SortChips(field: $sortKey, ascending: $ascending, fields: FileSort.allCases,
+                          label: { $0.label }, defaultLabel: String(localized: "Default"))
+            }
         }
         .padding()
         .sheetFrame(minWidth: 560)
@@ -194,14 +200,6 @@ struct FilesView: View {
 
     // MARK: - toolbar
 
-    private var toolbar: some View {
-        FlowRow(spacing: 12) {
-            SearchField(String(localized: "Search name, description, type, location…"), text: $search, maxWidth: 320)
-
-            Spacer()
-        }
-    }
-
     /// The bottom bar, primary last — and Back after it.
     @ViewBuilder
     private var actions: some View {
@@ -254,8 +252,9 @@ struct FilesView: View {
 
     private var visibleRows: [Hat] {
         let needle = search.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !needle.isEmpty else { return rows }
-        return rows.filter { $0.matches(query: needle) }
+        let found = needle.isEmpty ? rows : rows.filter { $0.matches(query: needle) }
+        guard let key = sortKey else { return found }
+        return LocalSort.sorted(found, ascending: ascending, by: key.value)
     }
 
     @ViewBuilder

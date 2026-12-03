@@ -31,9 +31,6 @@ struct ConvertView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
-
-            ChoiceChips("Converter", selection: $converter)
 
             ScrollView {
                 Group {
@@ -54,6 +51,8 @@ struct ConvertView: View {
             }
 
             Spacer(minLength: 0)
+            // The tabs at the bottom, nearest the thumb, in one scrolling row.
+            ChoiceChips("Converter", selection: $converter, scrolls: true)
         }
         .padding()
         .sheetFrame(minWidth: 480)

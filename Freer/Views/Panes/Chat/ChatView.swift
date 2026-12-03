@@ -338,10 +338,6 @@ struct ChatView: View {
             transcript
           } else {
             PaneHeader(session: session)
-            Divider()
-            // No tabs for the four flavours: as on Android, each has its
-            // own home tile, and the pane stays on the one it opened on.
-            toolbar
 
             if mode == .p2p, !requests.isEmpty {
                 requestsBanner
@@ -404,6 +400,10 @@ struct ChatView: View {
             }
 
             Spacer(minLength: 0)
+            // The search, at the bottom above the bar as on Android's
+            // list screens. No tabs for the four flavours: each has its
+            // own home tile, and the pane stays on the one it opened on.
+            toolbar
           }
         }
         .padding()
@@ -820,7 +820,7 @@ struct ChatView: View {
 
     /// The search alone: the title bar already names the flavour.
     private var toolbar: some View {
-        SearchField(String(localized: "Search \(style.title.lowercased())…"), text: $search, minWidth: 140)
+        SearchField(String(localized: "Search \(style.title.lowercased())…"), text: $search, minWidth: 140, maxWidth: .infinity)
             .frame(maxWidth: .infinity, alignment: .leading)
             .help("Matches the name, the id, and the last message shown")
     }

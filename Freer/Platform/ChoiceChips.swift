@@ -13,15 +13,33 @@ struct ChoiceChips<Value: Hashable>: View {
     let label: LocalizedStringKey
     @Binding var selection: Value
     let options: [(value: Value, title: String)]
+    /// One row that scrolls sideways instead of wrapping — a list's tabs,
+    /// so they never take more than a line from the rows.
+    var scrolls = false
 
-    init(_ label: LocalizedStringKey, selection: Binding<Value>, options: [(Value, String)]) {
+    init(_ label: LocalizedStringKey, selection: Binding<Value>, options: [(Value, String)], scrolls: Bool = false) {
         self.label = label
         self._selection = selection
         self.options = options.map { (value: $0.0, title: $0.1) }
+        self.scrolls = scrolls
     }
 
     var body: some View {
-        FlowRow(spacing: 6) {
+        if scrolls {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) { chips }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text(label))
+        } else {
+            FlowRow(spacing: 6) { chips }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text(label))
+        }
+    }
+
+    @ViewBuilder
+    private var chips: some View {
             ForEach(options.indices, id: \.self) { index in
                 let option = options[index]
                 let chosen = option.value == selection
@@ -44,16 +62,15 @@ struct ChoiceChips<Value: Hashable>: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(chosen ? .isSelected : [])
             }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(label))
     }
 }
 
 extension ChoiceChips where Value: CaseIterable & RawRepresentable, Value.RawValue == String {
     /// Every case of an enum, named by its raw value — what the pickers
     /// this replaces did with `Text($0.rawValue)`.
-    init(_ label: LocalizedStringKey, selection: Binding<Value>) {
-        self.init(label, selection: selection, options: Value.allCases.map { ($0, $0.rawValue) })
+    init(_ label: LocalizedStringKey, selection: Binding<Value>, scrolls: Bool = false) {
+        self.init(label, selection: selection, options: Value.allCases.map {
+            ($0, Bundle.main.localizedString(forKey: $0.rawValue, value: nil, table: nil))
+        }, scrolls: scrolls)
     }
 }

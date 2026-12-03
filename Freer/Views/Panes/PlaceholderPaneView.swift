@@ -15,7 +15,6 @@ struct PlaceholderPaneView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
 
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 12) {

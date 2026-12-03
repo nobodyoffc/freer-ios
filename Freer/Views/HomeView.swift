@@ -433,6 +433,7 @@ struct HomeView: View {
         case .chat: return HomeTile.chatTitle(appState.chatMode)
         // Two tiles open this pane; the title says which list is showing.
         case .secrets: return appState.secretsShowTotp ? HomeTile.totpTitle : String(localized: "Secret")
+        case .crypto: return String(localized: "Crypto tools")
         default: return pane.title
         }
     }

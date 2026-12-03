@@ -130,7 +130,6 @@ struct FirstFchBoardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             PaneHeader(session: session)
-            Divider()
 
             toolbar
             ScrollView {

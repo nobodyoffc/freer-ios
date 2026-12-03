@@ -29,9 +29,6 @@ struct ToolsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
-
-            ChoiceChips("Tool", selection: $tool)
 
             ScrollView {
                 Group {
@@ -52,6 +49,8 @@ struct ToolsView: View {
             }
 
             Spacer(minLength: 0)
+            // The tabs at the bottom, nearest the thumb, in one scrolling row.
+            ChoiceChips("Tool", selection: $tool, scrolls: true)
         }
         .padding()
         .sheetFrame(minWidth: 480)

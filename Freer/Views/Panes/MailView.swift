@@ -32,6 +32,8 @@ struct MailView: View {
 
     @State private var tab: Tab = .inbox
     @State private var rows: [Mail] = []
+    @State private var sortKey: MailSort?
+    @State private var ascending = false
     @State private var loadError: String?
     @State private var search = ""
     @State private var visibleLimit = 50
@@ -76,8 +78,9 @@ struct MailView: View {
     /// contributes nothing — see `Mail.matches(query:)`.
     private var filtered: [Mail] {
         let needle = search.trimmingCharacters(in: .whitespaces)
-        guard !needle.isEmpty else { return tabRows }
-        return tabRows.filter { withBody($0).matches(query: needle) }
+        let found = needle.isEmpty ? tabRows : tabRows.filter { withBody($0).matches(query: needle) }
+        guard let key = sortKey else { return found }
+        return LocalSort.sorted(found, ascending: ascending, by: key.value)
     }
 
     private var visible: [Mail] { Array(filtered.prefix(visibleLimit)) }
@@ -96,8 +99,6 @@ struct MailView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
-            toolbar
             banner
 
             if let err = loadError {
@@ -111,6 +112,7 @@ struct MailView: View {
             }
 
             Spacer(minLength: 0)
+            toolbar
         }
         .padding()
         .sheetFrame(minWidth: 560)
@@ -196,25 +198,17 @@ struct MailView: View {
 
     // MARK: - chrome
 
+    /// Android's search, sort and tab rows, at the bottom above the bar.
     private var toolbar: some View {
-        FlowRow(spacing: 12) {
-            Picker("", selection: $tab) {
-                ForEach(Tab.allCases) { t in
-                    if t == .inbox && unreadCount > 0 {
-                        Text("Inbox (\(unreadCount))").tag(t)
-                    } else {
-                        Text(t.rawValue).tag(t)
-                    }
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 260)
-
-            Spacer()
-
-            SearchField(String(localized: "Search sender, body, id…"), text: $search, minWidth: 140)
-                .help("Matches the correspondents, their names, the id, and the body of any Cmail that has been decrypted")
+        VStack(alignment: .leading, spacing: 10) {
+            SearchRow(prompt: String(localized: "Search sender, body, id…"), text: $search)
+            SortChips(field: $sortKey, ascending: $ascending, fields: MailSort.allCases,
+                      label: { $0.label }, defaultLabel: String(localized: "Default"))
+            ChoiceChips("Tab", selection: $tab, options: Tab.allCases.map { t in
+                (t, t == .inbox && unreadCount > 0
+                    ? String(localized: "Inbox (\(unreadCount))")
+                    : Bundle.main.localizedString(forKey: t.rawValue, value: nil, table: nil))
+            }, scrolls: true)
         }
     }
 

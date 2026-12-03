@@ -79,16 +79,16 @@ struct PublishStatementView: View {
 
     private var filtered: [Statement] {
         let q = searchText.trimmingCharacters(in: .whitespaces)
-        guard !q.isEmpty else { return source }
-        return source.filter { $0.matches(query: q) }
+        let rows = q.isEmpty ? source : source.filter { $0.matches(query: q) }
+        return !tab.isLocal ? rows : LocalSort.sorted(rows, by: sortField?.name, ascending: ascending)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
             statusLine
             banner
+
 
             if let err = loadError, source.isEmpty {
                 card {
@@ -129,6 +129,8 @@ struct PublishStatementView: View {
             loadFollowing()
         }
         .onChange(of: appState.followingRevision) { _, _ in loadFollowing() }
+        .onChange(of: sortField) { _, _ in resort() }
+        .onChange(of: ascending) { _, _ in resort() }
         .onChange(of: tab) { _, _ in
             clearRows()
             switch tab {
@@ -181,41 +183,17 @@ struct PublishStatementView: View {
 
     private var toolbar: some View {
         VStack(alignment: .leading, spacing: 10) {
-            FlowRow(spacing: 12) {
-                SearchField(String(localized: "Search title, content, FID…"), text: $searchText, minWidth: 150)
-                    .help("Filters the rows loaded here. Search chain looks through the whole index.")
-
-                if !tab.isLocal {
-                    Menu {
-                        Picker("Search in", selection: $inField) {
-                            Text("Any field").tag(PublishService.Field?.none)
-                            ForEach(PublishService.Field.searchableForStatement) {
-                                Text($0.label).tag(PublishService.Field?.some($0))
-                            }
-                        }
-                        Picker("Sort by", selection: $sortField) {
-                            Text("Height (default)").tag(PublishService.Field?.none)
-                            ForEach(PublishService.Field.sortableForStatement) {
-                                Text($0.label).tag(PublishService.Field?.some($0))
-                            }
-                        }
-                        Toggle("Oldest first", isOn: $ascending)
-                        Divider()
-                        Button("Search chain") { Task { await searchChain() } }
-                            .disabled(searchText.trimmingCharacters(in: .whitespaces).isEmpty)
-                    } label: {
-                        Label("Chain", systemImage: "line.3.horizontal.decrease.circle")
-                    }
-                    .menuStyle(.borderlessButton)
-                    .fixedSize()
-                }
-            }
+            SearchRow(prompt: String(localized: "Search title, content, FID…"), text: $searchText, field: $inField, fields: PublishService.Field.searchableForStatement,
+                      label: { $0.label }, chain: !tab.isLocal) { Task { await searchChain() } }
+            SortChips(field: $sortField, ascending: $ascending, fields: PublishService.Field.sortableForStatement,
+                      label: { $0.label }, defaultLabel: tab == .following ? String(localized: "Unread first") : String(localized: "Height (default)"),
+                      orderApplies: sortField != nil || !tab.isLocal)
             // Tabs last, nearest the buttons.
             // Chips rather than a segmented control: five tabs (four
             // here for statements) are wider than a phone.
             ChoiceChips("Tab", selection: $tab, options: Tab.allCases.map {
                 ($0, Bundle.main.localizedString(forKey: $0.rawValue, value: nil, table: nil))
-            })
+            }, scrolls: true)
         }
     }
 
@@ -452,6 +430,12 @@ struct PublishStatementView: View {
         }
     }
 
+    /// A new sort reloads a chain tab; a local tab re-sorts as it draws.
+    private func resort() {
+        guard !tab.isLocal else { return }
+        Task { if chainQuery != nil { await searchChain() } else { await refresh() } }
+    }
+
     private func refresh() async {
         guard !tab.isLocal else { return }
         loading = true
@@ -459,7 +443,7 @@ struct PublishStatementView: View {
         do {
             let page = try await session.publish.fetchStatements(
                 publisher: tab.isMine ? session.liveFid : nil,
-                ascending: ascending,
+                sortField: sortField, ascending: ascending,
                 size: Self.pageSize
             )
             rows = page.rows
@@ -513,7 +497,7 @@ struct PublishStatementView: View {
             } else {
                 page = try await session.publish.fetchStatements(
                     publisher: tab.isMine ? session.liveFid : nil,
-                    ascending: ascending, after: cursor, size: Self.pageSize
+                    sortField: sortField, ascending: ascending, after: cursor, size: Self.pageSize
                 )
             }
             let known = Set(rows.map(\.id))

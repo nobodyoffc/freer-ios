@@ -78,9 +78,7 @@ struct NewsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
             toolbar
-            if chainQuery != nil { chainSearchChip }
             statusLine
             banner
 
@@ -99,6 +97,8 @@ struct NewsView: View {
             }
 
             Spacer(minLength: 0)
+            if chainQuery != nil { chainSearchChip }
+            controls
         }
         .padding()
         .sheetFrame(minWidth: 620)
@@ -109,6 +109,8 @@ struct NewsView: View {
             loadCache()
             Task { await refresh() }
         }
+        .onChange(of: sortField) { _, _ in resort() }
+        .onChange(of: ascending) { _, _ in resort() }
         .sheet(item: $detail) { item in
             NewsDetailSheet(
                 session: session,
@@ -145,48 +147,24 @@ struct NewsView: View {
             if newCount > 0 {
                 countChip("\(newCount) new", color: .accentColor)
             }
+        }
+    }
 
-            Spacer()
-
-            SearchField(String(localized: "Filter loaded, or search the chain…"), text: $searchText)
-
-            Menu {
-                Picker("Search in", selection: $inField) {
-                    Text("All fields").tag(News.Field?.none)
-                    ForEach(News.searchableFields) { field in
-                        Text(field.label).tag(News.Field?.some(field))
-                    }
-                }
-                Picker("Sort by", selection: $sortField) {
-                    Text("Time").tag(News.Field?.none)
-                    ForEach(News.sortableFields) { field in
-                        Text(field.label).tag(News.Field?.some(field))
-                    }
-                }
-                Picker("Order", selection: $ascending) {
-                    Text("Newest / Z→A first").tag(false)
-                    Text("Oldest / A→Z first").tag(true)
-                }
-            } label: {
-                Image(systemName: "line.3.horizontal.decrease.circle")
+    /// Android's search and sort rows, at the bottom above the bar.
+    private var controls: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SearchRow(prompt: String(localized: "Filter loaded, or search the chain…"), text: $searchText,
+                      field: $inField, fields: News.searchableFields, label: { $0.label }) {
+                Task { await runChainSearch() }
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
-            .help("Which field a chain search matches, and how results are sorted")
+            SortChips(field: $sortField, ascending: $ascending, fields: News.sortableFields,
+                      label: { $0.label }, defaultLabel: String(localized: "Time"))
         }
     }
 
     /// The bottom bar, primary last — and Back after it.
     @ViewBuilder
     private var actions: some View {
-        Button {
-            Task { await runChainSearch() }
-        } label: {
-            Label("Search chain", systemImage: "magnifyingglass.circle")
-        }
-        .disabled(loading || searchText.trimmingCharacters(in: .whitespaces).isEmpty)
-        .help("Search the whole index, not just the rows loaded here")
-
         Button {
             Task { await refresh() }
         } label: {
@@ -425,15 +403,21 @@ struct NewsView: View {
 
         let watermark = (try? session.newsCache.lastSeenHeight()) ?? nil
         do {
-            let page = try await session.newsService.fetch(.newest, size: Self.pageSize)
+            // A sort other than newest-first browses in that order, paged
+            // by the server's cursor; only the default page is kept.
+            let sorted = isSorted
+            let page = sorted
+                ? try await session.newsService.browse(
+                    sortField: sortField ?? News.timeField, ascending: ascending, size: Self.pageSize)
+                : try await session.newsService.fetch(.newest, size: Self.pageSize)
             rows = NewsService.markingNew(page.news, sinceHeight: watermark)
             total = page.total
             hasMoreOlder = page.news.count >= Self.pageSize
-            searchCursor = nil
+            searchCursor = sorted ? page.last : nil
             chainQuery = nil
             loadError = nil
             showingCacheFrom = nil
-            try? session.newsCache.save(news: rows, bestHeight: page.bestHeight)
+            if !sorted { try? session.newsCache.save(news: rows, bestHeight: page.bestHeight) }
             Task { await resolveNames(for: rows) }
         } catch {
             loadError = String(describing: error)
@@ -466,6 +450,12 @@ struct NewsView: View {
                     size: Self.pageSize
                 )
                 searchCursor = page.last
+            } else if isSorted {
+                page = try await session.newsService.browse(
+                    sortField: sortField ?? News.timeField, ascending: ascending,
+                    after: searchCursor, size: Self.pageSize
+                )
+                searchCursor = page.last
             } else {
                 page = try await session.newsService.fetch(
                     .older, reference: rows.last, size: Self.pageSize
@@ -480,13 +470,21 @@ struct NewsView: View {
                 // so stop offering a button that does nothing.
                 hasMoreOlder = false
             }
-            if chainQuery == nil {
+            if chainQuery == nil && !isSorted {
                 try? session.newsCache.save(news: rows)
             }
             Task { await resolveNames(for: page.news) }
         } catch {
             loadError = String(describing: error)
         }
+    }
+
+    /// Whether the list is in an order other than newest-first.
+    private var isSorted: Bool { sortField != nil || ascending }
+
+    /// A new sort reads the chain again in that order.
+    private func resort() {
+        Task { if chainQuery != nil { await runChainSearch() } else { await refresh() } }
     }
 
     private func runChainSearch() async {

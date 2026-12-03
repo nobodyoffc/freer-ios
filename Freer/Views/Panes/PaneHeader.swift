@@ -1,4 +1,5 @@
 import SwiftUI
+import FCCore
 import FCDomain
 import FCUI
 
@@ -43,6 +44,17 @@ struct PaneHeader: View {
     }
 
     var body: some View {
+        // In a pushed pane the identity is hidden: unless the Nobody
+        // warning has to show, there is nothing here, and it takes no
+        // room — the rows get the height.
+        if identityHidden && !NobodyRegistry.shared.isNobody(session.liveFid) {
+            EmptyView()
+        } else {
+            header
+        }
+    }
+
+    private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             // On a phone the identity is drawn once, on the home screen's
             // card, as Android does; a pane pushed over it has the whole

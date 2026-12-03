@@ -23,6 +23,8 @@ struct SecretsView: View {
     /// and the pane's title names it.
     private var tab: Tab { appState.secretsShowTotp ? .totp : .secrets }
     @State private var rows: [Secret] = []
+    @State private var sortKey: SecretSort?
+    @State private var ascending = false
     @State private var loadError: String?
     @State private var search = ""
 
@@ -46,22 +48,16 @@ struct SecretsView: View {
     /// Rows surviving the search box. Content is never matched — see
     /// `Secret.matches(query:)` for why.
     private var filtered: [Secret] {
-        search.trimmingCharacters(in: .whitespaces).isEmpty
+        let found = search.trimmingCharacters(in: .whitespaces).isEmpty
             ? rows
             : rows.filter { $0.matches(query: search) }
+        guard let key = sortKey else { return found }
+        return LocalSort.sorted(found, ascending: ascending, by: key.value)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
-
-            FlowRow(spacing: 12) {
-                Spacer()
-
-                SearchField(String(localized: "Search title, type, memo…"), text: $search, minWidth: 140)
-                    .help("Matches title, type, memo, and id — never the encrypted content")
-            }
 
             if let err = syncError {
                 HStack(spacing: 6) {
@@ -97,6 +93,12 @@ struct SecretsView: View {
             }
 
             Spacer(minLength: 0)
+            // Android's search and sort rows, at the bottom above the bar.
+            VStack(alignment: .leading, spacing: 10) {
+                SearchRow(prompt: String(localized: "Search title, type, memo…"), text: $search)
+                SortChips(field: $sortKey, ascending: $ascending, fields: SecretSort.allCases,
+                          label: { $0.label }, defaultLabel: String(localized: "Default"))
+            }
         }
         .padding()
         .sheetFrame(minWidth: 520)

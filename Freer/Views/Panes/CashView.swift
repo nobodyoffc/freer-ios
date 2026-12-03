@@ -118,11 +118,11 @@ struct CashView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
-            toolbar
             if let banner { bannerView(banner) }
             summaryBar
             content
+            Spacer(minLength: 0)
+            toolbar
         }
         .padding()
         .sheetFrame(minWidth: 620)
@@ -160,32 +160,24 @@ struct CashView: View {
 
     // MARK: - toolbar
 
+    /// Android's sort row, at the bottom above the bar: tap a chip to
+    /// sort by it, tap it again to flip the direction.
     private var toolbar: some View {
-        FlowRow(spacing: 12) {
-            Picker("", selection: $sort) {
-                ForEach(SortField.allCases) { Text($0.rawValue).tag($0) }
+        VStack(alignment: .leading, spacing: 6) {
+            if loading || snapshot?.snapshotAt != nil {
+                HStack(spacing: 6) {
+                    if loading { ProgressView().controlSize(.small) }
+                    if let when = snapshot?.snapshotAt {
+                        Text("Updated \(when.formatted(.relative(presentation: .named)))")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(maxWidth: 260)
-
-            Button {
-                ascending.toggle()
-            } label: {
-                Image(systemName: ascending ? "arrow.up" : "arrow.down")
-            }
-            .help(ascending ? "Smallest first" : "Largest first")
-
-            Spacer()
-
-            if loading {
-                ProgressView().controlSize(.small)
-            }
-            if let when = snapshot?.snapshotAt {
-                Text("Updated \(when.formatted(.relative(presentation: .named)))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            SortChips(field: Binding(get: { sort }, set: { sort = $0 ?? .value }), ascending: $ascending,
+                      fields: SortField.allCases,
+                      label: { Bundle.main.localizedString(forKey: $0.rawValue, value: nil, table: nil) },
+                      defaultLabel: nil)
         }
     }
 
@@ -195,16 +187,7 @@ struct CashView: View {
     /// Back after them.
     @ViewBuilder
     private var actions: some View {
-        // Refresh rides in the menu: with a button of its own the row is
-        // wider than a phone, and Merge / Split is the one that gave way.
         Menu {
-            Button {
-                Task { await refresh() }
-            } label: {
-                Label("Refresh", systemImage: "arrow.clockwise")
-                    .labelStyle(.titleAndIcon)
-            }
-            .disabled(loading)
             Button("Export selected…") { showExport = true }
                 .disabled(selection.isEmpty)
             Divider()
@@ -212,7 +195,14 @@ struct CashView: View {
         } label: {
             Label("More", systemImage: "ellipsis")
         }
-        .help("Refresh, export the selected cashes, or rebuild the list from scratch")
+        .help("Export the selected cashes, or rebuild the list from scratch")
+
+        Button {
+            Task { await refresh() }
+        } label: {
+            Label("Refresh", systemImage: "arrow.clockwise", busy: loading)
+        }
+        .disabled(loading)
 
         Button {
             showReorg = true

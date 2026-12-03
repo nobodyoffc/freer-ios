@@ -37,6 +37,9 @@ struct CodesView: View {
     private static let pageSize = 25
 
     private enum Tab: String, CaseIterable, Identifiable {
+        /// Records by the contacts you follow, read from the chain when
+        /// the pane opens and on Refresh — ``ConstructFollowingStore``.
+        case following = "Following"
         case discover = "Discover"
         /// The records this identity chose to keep, in its own order —
         /// ``FavoritesStore``, local only.
@@ -91,8 +94,9 @@ struct CodesView: View {
         }
     }
 
-    @State private var tab: Tab = .discover
+    @State private var tab: Tab = .following
     @State private var fav = FavoritesModel(kind: .code)
+    @State private var follow = ConstructFollowingModel<Code>(kind: .code)
     @State private var stateFilter: StateFilter = .live
 
     @State private var rows: [Code] = []
@@ -144,6 +148,7 @@ struct CodesView: View {
         switch tab {
         case .drafts: return drafts
         case .hidden: return hiddenRows
+        case .following: return follow.records
         case .favorites: return fav.records(as: Code.self)
         default:      return rows.filter { !hiddenIds.contains($0.id) }
         }
@@ -151,8 +156,8 @@ struct CodesView: View {
 
     private var filtered: [Code] {
         let q = searchText.trimmingCharacters(in: .whitespaces)
-        guard !q.isEmpty else { return source }
-        return source.filter { $0.matches(query: q) }
+        let rows = q.isEmpty ? source : source.filter { $0.matches(query: q) }
+        return tab.isChainQuery ? rows : LocalSort.sorted(rows, by: sortField?.wire, ascending: ascending)
     }
 
     private var selected: [Code] {
@@ -162,9 +167,9 @@ struct CodesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
             statusLine
             banner
+
 
             if let err = loadError, source.isEmpty {
                 card {
@@ -202,11 +207,15 @@ struct CodesView: View {
         .bottomBar { actions }
         .onAppear {
             fav.load(session)
+            follow.load(session)
+            if tab == .following { Task { await follow.syncIfFirst(session) } }
             guard !didAutoLoad else { return }
             didAutoLoad = true
             loadLocal()
             Task { await refresh() }
         }
+        .onChange(of: sortField) { _, _ in resort() }
+        .onChange(of: ascending) { _, _ in resort() }
         .onChange(of: tab) { _, _ in
             selection = []
             selecting = false
@@ -218,6 +227,11 @@ struct CodesView: View {
             loadLocal()
             if tab.isChainQuery { Task { await refresh() } }
             if tab == .favorites { Task { await fav.refresh(session, as: Code.self) } }
+            if tab == .following { follow.load(session); Task { await follow.syncIfFirst(session) } }
+        }
+        .onChange(of: detail?.id) { _, id in
+            // Opening a followed record reads it.
+            if tab == .following { follow.markRead(session, id: id) }
         }
         .onChange(of: stateFilter) { _, _ in
             guard tab.isChainQuery else { return }
@@ -313,16 +327,12 @@ struct CodesView: View {
 
     private var toolbar: some View {
         VStack(alignment: .leading, spacing: 10) {
+            SearchRow(prompt: String(localized: "Search name, description, language…"), text: $searchText, field: $inField, fields: CodeService.Field.searchable,
+                      label: { $0.label }, chain: tab.isChainQuery) { Task { await searchChain() } }
+            SortChips(field: $sortField, ascending: $ascending, fields: CodeService.Field.sortable,
+                      label: { $0.label }, defaultLabel: tab == .favorites ? String(localized: "Your order") : tab == .following ? String(localized: "Unread first") : String(localized: "Height (default)"),
+                      orderApplies: sortField != nil || tab.isChainQuery)
             FlowRow(spacing: 12) {
-                SearchField(String(localized: "Search name, description, language…"), text: $searchText, minWidth: 150)
-                    .onSubmit {
-                        guard tab.isChainQuery else { return }
-                        Task { await searchChain() }
-                    }
-                    .help(tab.isChainQuery
-                          ? "Filters the rows loaded here. Return or Refresh searches the whole index."
-                          : "Filters the rows listed here.")
-
                 if tab.isChainQuery {
                     // The state picker rides in the toolbar rather than
                     // inside the Chain menu, where it started. "Where are my
@@ -339,30 +349,6 @@ struct CodesView: View {
                     .labelsHidden()
                     .fixedSize()
                     .help("Live, stopped, closed or all — pick Stopped to find records to recover")
-
-                    Menu {
-                        Picker("Search in", selection: $inField) {
-                            Text("Any field").tag(CodeService.Field?.none)
-                            ForEach(CodeService.Field.searchable) {
-                                Text($0.label).tag(CodeService.Field?.some($0))
-                            }
-                        }
-                        Picker("Sort by", selection: $sortField) {
-                            Text("Height (default)").tag(CodeService.Field?.none)
-                            ForEach(CodeService.Field.sortable) {
-                                Text($0.label).tag(CodeService.Field?.some($0))
-                            }
-                        }
-                        Toggle("Oldest first", isOn: $ascending)
-                        Divider()
-                        Button("Search chain") { Task { await searchChain() } }
-                            .disabled(searchText.trimmingCharacters(in: .whitespaces).isEmpty)
-                    } label: {
-                        Label("Chain", systemImage: "line.3.horizontal.decrease.circle")
-                    }
-                    .menuStyle(.borderlessButton)
-                    .fixedSize()
-                    .help("Filter by state, and take this text to the chain index with a field and sort of your choosing")
                 }
             }
             // Tabs last, nearest the buttons.
@@ -370,7 +356,7 @@ struct CodesView: View {
             // wider than a phone.
             ChoiceChips("Tab", selection: $tab, options: Tab.allCases.map {
                 ($0, Bundle.main.localizedString(forKey: $0.rawValue, value: nil, table: nil))
-            })
+            }, scrolls: true)
         }
     }
 
@@ -385,6 +371,10 @@ struct CodesView: View {
             }
             .disabled(loading)
             .help("Reload from the chain — with text in the search box, search the whole index for it")
+        }
+
+        if tab == .following {
+            ConstructFollowingRefresh(model: follow, session: session)
         }
 
         if tab == .favorites {
@@ -434,6 +424,8 @@ struct CodesView: View {
     private var statusLine: some View {
         HStack(spacing: 10) {
             switch tab {
+            case .following:
+                ConstructFollowingStatusLine(model: follow) { follow.markAllRead(session) }
             case .favorites:
                 FavoritesStatusLine(model: fav, filtering: !searchText.trimmingCharacters(in: .whitespaces).isEmpty)
             case .drafts:
@@ -495,7 +487,7 @@ struct CodesView: View {
                         .padding(.vertical, 10)
                         .padding(.horizontal, 16)
                         .favoriteReorder(fav, session: session, id: code.id,
-                                         enabled: tab == .favorites && searchText.trimmingCharacters(in: .whitespaces).isEmpty)
+                                         enabled: tab == .favorites && sortField == nil && searchText.trimmingCharacters(in: .whitespaces).isEmpty)
                     Divider()
                 }
                 if tab.isChainQuery {
@@ -724,6 +716,10 @@ struct CodesView: View {
     /// this to me" before "what state is it in".
     private func chips(for code: Code) -> [(String, Color)] {
         var out: [(String, Color)] = []
+        if tab == .following, let f = follow.followed(code.id),
+           let c = ConstructFollowingTab.chip(f.change, unread: f.unread) {
+            out.append(c)
+        }
         if tab == .favorites && fav.isMissing(code.id) {
             out.append((String(localized: "Not found"), .orange))
         } else if tab != .favorites && fav.contains(code.id) {
@@ -820,6 +816,12 @@ struct CodesView: View {
 
     private var ownerScope: String? { tab == .mine ? session.liveFid : nil }
 
+    /// A new sort reloads a chain tab; a local tab re-sorts as it draws.
+    private func resort() {
+        guard tab.isChainQuery else { return }
+        Task { if chainQuery != nil { await searchChain() } else { await refresh() } }
+    }
+
     private func refresh() async {
         guard tab.isChainQuery else { return }
         loading = true
@@ -829,7 +831,7 @@ struct CodesView: View {
                 owner: ownerScope,
                 active: stateFilter.active,
                 closed: stateFilter.closed,
-                ascending: ascending,
+                sortField: sortField, ascending: ascending,
                 size: Self.pageSize
             )
             let (kept, dropped) = belongingToFilter(page.codes)
@@ -942,7 +944,7 @@ struct CodesView: View {
                 page = try await session.codeService.fetchCodes(
                     owner: ownerScope,
                     active: stateFilter.active, closed: stateFilter.closed,
-                    ascending: ascending, after: after, size: Self.pageSize
+                    sortField: sortField, ascending: ascending, after: after, size: Self.pageSize
                 )
             }
             let known = Set(rows.map(\.id))
@@ -1117,6 +1119,8 @@ struct CodesView: View {
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
+            case .following:
+                ConstructFollowingEmptyContent(kind: .code)
             case .favorites:
                 FavoritesEmptyContent()
             case .drafts:
