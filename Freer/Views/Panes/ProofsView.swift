@@ -107,38 +107,43 @@ struct ProofsView: View {
             statusLine
             banner
 
-            if let err = loadError, source.isEmpty {
-                card {
-                    CopyableLabel(String(localized: "Couldn't load your proofs"), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.red)
-                    CopyableText(err, font: .callout).foregroundStyle(.red)
-                    Text("Nothing is shown rather than the last list that loaded — a failed query has no answer, and rows left over from a different one would be read as this one's.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            } else if loading && source.isEmpty {
-                // The rows were cleared for this tab, so there is nothing
-                // to keep on screen while the fetch runs. Say so, rather
-                // than drawing an empty list frame that reads as "none".
-                card {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text("Loading \(tab.rawValue.lowercased()) proofs…")
-                            .font(.callout)
+            TabPanel {
+                if let err = loadError, source.isEmpty {
+                    card {
+                        CopyableLabel(String(localized: "Couldn't load your proofs"), systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.red)
+                        CopyableText(err, font: .callout).foregroundStyle(.red)
+                        Text("Nothing is shown rather than the last list that loaded — a failed query has no answer, and rows left over from a different one would be read as this one's.")
+                            .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                } else if loading && source.isEmpty {
+                    // The rows were cleared for this tab, so there is nothing
+                    // to keep on screen while the fetch runs. Say so, rather
+                    // than drawing an empty list frame that reads as "none".
+                    card {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text("Loading \(tab.rawValue.lowercased()) proofs…")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                } else if source.isEmpty {
+                    emptyCard
+                } else if filtered.isEmpty {
+                    noMatchCard
+                } else {
+                    list
                 }
-            } else if source.isEmpty {
-                emptyCard
-            } else if filtered.isEmpty {
-                noMatchCard
-            } else {
-                list
-            }
 
-            Spacer(minLength: 0)
-            if chainQuery != nil { chainSearchChip }
-            toolbar
+                Spacer(minLength: 0)
+            } controls: {
+                if chainQuery != nil { chainSearchChip }
+                toolbar
+            } tabs: {
+                tabRow
+            }
         }
         .padding()
         .sheetFrame(minWidth: 640)
@@ -249,6 +254,11 @@ struct ProofsView: View {
 
     // MARK: - toolbar
 
+    /// The tabs, under the panel and nearest the buttons.
+    private var tabRow: some View {
+        PanelTabs("Tab", selection: $tab)
+    }
+
     private var toolbar: some View {
         VStack(alignment: .leading, spacing: 10) {
             SearchRow(prompt: String(localized: "Search title, content, FID…"), text: $searchText, field: $inField, fields: ProofService.Field.searchable,
@@ -256,7 +266,6 @@ struct ProofsView: View {
             SortChips(field: $sortField, ascending: $ascending, fields: ProofService.Field.sortable,
                       label: { $0.label }, defaultLabel: String(localized: "Height (default)"),
                       orderApplies: sortField != nil || tab != .drafts)
-            ChoiceChips("Tab", selection: $tab, scrolls: true)
         }
     }
 

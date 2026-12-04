@@ -90,32 +90,37 @@ struct PublishStatementView: View {
             banner
 
 
-            if let err = loadError, source.isEmpty {
-                card {
-                    CopyableLabel(String(localized: "Couldn't load"), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.red)
-                    CopyableText(err, font: .callout).foregroundStyle(.red)
-                }
-            } else if loading && source.isEmpty {
-                card {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text("Loading \(tab.rawValue.lowercased())…")
-                            .font(.callout).foregroundStyle(.secondary)
+            TabPanel {
+                if let err = loadError, source.isEmpty {
+                    card {
+                        CopyableLabel(String(localized: "Couldn't load"), systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.red)
+                        CopyableText(err, font: .callout).foregroundStyle(.red)
                     }
+                } else if loading && source.isEmpty {
+                    card {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text("Loading \(tab.rawValue.lowercased())…")
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                } else if source.isEmpty {
+                    emptyCard
+                } else if filtered.isEmpty {
+                    noMatchCard
+                } else {
+                    list
                 }
-            } else if source.isEmpty {
-                emptyCard
-            } else if filtered.isEmpty {
-                noMatchCard
-            } else {
-                list
-            }
 
-            Spacer(minLength: 0)
-            // At the bottom, above the buttons: in reach of the thumb.
-            if chainQuery != nil { chainSearchChip }
-            toolbar
+                Spacer(minLength: 0)
+            } controls: {
+                // At the bottom, above the buttons: in reach of the thumb.
+                if chainQuery != nil { chainSearchChip }
+                toolbar
+            } tabs: {
+                tabRow
+            }
         }
         .padding()
         .sheetFrame(minWidth: 640)
@@ -181,6 +186,13 @@ struct PublishStatementView: View {
 
     // MARK: - toolbar
 
+    /// The tabs, under the panel and nearest the buttons.
+    private var tabRow: some View {
+        PanelTabs("Tab", selection: $tab, options: Tab.allCases.map {
+            ($0, Bundle.main.localizedString(forKey: $0.rawValue, value: nil, table: nil))
+        })
+    }
+
     private var toolbar: some View {
         VStack(alignment: .leading, spacing: 10) {
             SearchRow(prompt: String(localized: "Search title, content, FID…"), text: $searchText, field: $inField, fields: PublishService.Field.searchableForStatement,
@@ -188,12 +200,6 @@ struct PublishStatementView: View {
             SortChips(field: $sortField, ascending: $ascending, fields: PublishService.Field.sortableForStatement,
                       label: { $0.label }, defaultLabel: tab == .following ? String(localized: "Unread first") : String(localized: "Height (default)"),
                       orderApplies: sortField != nil || !tab.isLocal)
-            // Tabs last, nearest the buttons.
-            // Chips rather than a segmented control: five tabs (four
-            // here for statements) are wider than a phone.
-            ChoiceChips("Tab", selection: $tab, options: Tab.allCases.map {
-                ($0, Bundle.main.localizedString(forKey: $0.rawValue, value: nil, table: nil))
-            }, scrolls: true)
         }
     }
 

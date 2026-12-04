@@ -30,9 +30,12 @@ struct TransactionsView: View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
             header
-            content
-            Spacer(minLength: 0)
-            tabPicker
+            TabPanel {
+                content
+                Spacer(minLength: 0)
+            } tabs: {
+                tabPicker
+            }
         }
         .padding()
         .sheetFrame(minWidth: 480)
@@ -76,11 +79,11 @@ struct TransactionsView: View {
 
     /// The tabs, at the bottom above the bar as on Android.
     private var tabPicker: some View {
-        ChoiceChips("Tab", selection: $kind, options: [
+        PanelTabs("Tab", selection: $kind, options: [
             (WalletService.ActivityKind.all, String(localized: "All")),
             (.incomes, String(localized: "Incomes")),
             (.expenses, String(localized: "Expenses"))
-        ], scrolls: true)
+        ])
     }
 
     private func loadCacheIfNeeded() {

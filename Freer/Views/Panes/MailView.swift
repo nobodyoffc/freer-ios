@@ -101,18 +101,23 @@ struct MailView: View {
             PaneHeader(session: session)
             banner
 
-            if let err = loadError {
-                card {
-                    CopyableLabel(String(localized: "Couldn't load Cmail"), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.red)
-                    CopyableText(err, font: .callout).foregroundStyle(.red)
+            TabPanel {
+                if let err = loadError {
+                    card {
+                        CopyableLabel(String(localized: "Couldn't load Cmail"), systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.red)
+                        CopyableText(err, font: .callout).foregroundStyle(.red)
+                    }
+                } else {
+                    list
                 }
-            } else {
-                list
-            }
 
-            Spacer(minLength: 0)
-            toolbar
+                Spacer(minLength: 0)
+            } controls: {
+                toolbar
+            } tabs: {
+                tabRow
+            }
         }
         .padding()
         .sheetFrame(minWidth: 560)
@@ -198,17 +203,21 @@ struct MailView: View {
 
     // MARK: - chrome
 
-    /// Android's search, sort and tab rows, at the bottom above the bar.
+    /// The tabs, under the panel and nearest the buttons.
+    private var tabRow: some View {
+        PanelTabs("Tab", selection: $tab, options: Tab.allCases.map { t in
+            (t, t == .inbox && unreadCount > 0
+                ? String(localized: "Inbox (\(unreadCount))")
+                : Bundle.main.localizedString(forKey: t.rawValue, value: nil, table: nil))
+        })
+    }
+
+    /// Android's search and sort rows, at the bottom of the panel.
     private var toolbar: some View {
         VStack(alignment: .leading, spacing: 10) {
             SearchRow(prompt: String(localized: "Search sender, body, id…"), text: $search)
             SortChips(field: $sortKey, ascending: $ascending, fields: MailSort.allCases,
                       label: { $0.label }, defaultLabel: String(localized: "Default"))
-            ChoiceChips("Tab", selection: $tab, options: Tab.allCases.map { t in
-                (t, t == .inbox && unreadCount > 0
-                    ? String(localized: "Inbox (\(unreadCount))")
-                    : Bundle.main.localizedString(forKey: t.rawValue, value: nil, table: nil))
-            }, scrolls: true)
         }
     }
 

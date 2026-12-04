@@ -157,35 +157,40 @@ struct TokensView: View {
             statusLine
             banner
 
-            if let err = loadError, rowCount == 0 {
-                card {
-                    CopyableLabel(String(localized: "Couldn't load tokens"), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.red)
-                    CopyableText(err, font: .callout).foregroundStyle(.red)
-                    Text("Nothing is shown rather than the last list that loaded — a failed query has no answer, and rows left over from a different one would be read as this one's.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            } else if loading && rowCount == 0 {
-                card {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text("Loading \(tab.rawValue.lowercased())…")
-                            .font(.callout)
+            TabPanel {
+                if let err = loadError, rowCount == 0 {
+                    card {
+                        CopyableLabel(String(localized: "Couldn't load tokens"), systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.red)
+                        CopyableText(err, font: .callout).foregroundStyle(.red)
+                        Text("Nothing is shown rather than the last list that loaded — a failed query has no answer, and rows left over from a different one would be read as this one's.")
+                            .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                } else if loading && rowCount == 0 {
+                    card {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text("Loading \(tab.rawValue.lowercased())…")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                } else if rowCount == 0 {
+                    emptyCard
+                } else if filteredCount == 0 {
+                    noMatchCard
+                } else {
+                    list
                 }
-            } else if rowCount == 0 {
-                emptyCard
-            } else if filteredCount == 0 {
-                noMatchCard
-            } else {
-                list
-            }
 
-            Spacer(minLength: 0)
-            if chainQuery != nil { chainSearchChip }
-            toolbar
+                Spacer(minLength: 0)
+            } controls: {
+                if chainQuery != nil { chainSearchChip }
+                toolbar
+            } tabs: {
+                tabRow
+            }
         }
         .padding()
         .sheetFrame(minWidth: 700)
@@ -276,6 +281,11 @@ struct TokensView: View {
 
     // MARK: - toolbar
 
+    /// The tabs, under the panel and nearest the buttons.
+    private var tabRow: some View {
+        PanelTabs("Tab", selection: $tab)
+    }
+
     private var toolbar: some View {
         VStack(alignment: .leading, spacing: 10) {
             SearchRow(prompt: searchPlaceholder, text: $searchText, field: $tokenField, fields: TokenService.TokenField.searchable,
@@ -284,7 +294,6 @@ struct TokensView: View {
                 SortChips(field: $sortField, ascending: $ascending, fields: TokenService.TokenField.sortable,
                           label: { $0.label }, defaultLabel: String(localized: "Height (default)"))
             }
-            ChoiceChips("Tab", selection: $tab, scrolls: true)
         }
     }
 
@@ -445,8 +454,8 @@ struct TokensView: View {
         let busy = busyId == holder.id
         HStack(alignment: .top, spacing: 12) {
             CoverThumbnail(
-                session: session, coverId: token?.cover, side: 34,
-                accepts: { image in token?.showsCover(publishedBy: image.publisher) == true }
+                session: session, coverId: token?.logo, side: 34,
+                accepts: { image in token?.showsLogo(publishedBy: image.publisher) == true }
             ) {
                 Image(systemName: "circlebadge.2")
                     .font(.title2)
@@ -559,8 +568,8 @@ struct TokensView: View {
             // FEIP20 Cover rule 3, as in the detail sheet: only the
             // deployer's own Image is the logo.
             CoverThumbnail(
-                session: session, coverId: token.cover, side: 36,
-                accepts: { token.showsCover(publishedBy: $0.publisher) }
+                session: session, coverId: token.logo, side: 36,
+                accepts: { token.showsLogo(publishedBy: $0.publisher) }
             ) {
                 Button { inspectFid(token.deployer ?? "") } label: {
                     FidAvatarView(fid: token.deployer ?? "", size: 36)

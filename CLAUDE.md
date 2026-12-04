@@ -73,7 +73,10 @@ avatar), which keep their own Done.
   A list's search and sort rows are Android's and sit at the bottom, above
   the tabs (`Platform/RecordControls.swift`: `SearchRow` — box, field menu,
   chain-search magnifier — and `SortChips`, tap again to flip ↓/↑); no Mac
-  Chain/Sort menus on iOS. The bar must be applied outside the
+  Chain/Sort menus on iOS. A tabbed list puts its rows, search and sorts in a
+  `TabPanel` (`Platform/TabPanel.swift`) with `PanelTabs` under it: the
+  selected tab is filled in the panel's tint so it hangs from the panel, as
+  Android's `record_panel` does; no animation or press highlight on switch. The bar must be applied outside the
   pane's `.padding()`, or it stops short of the screen's edges.
 - Buttons in the bar, and in rows marked `.roundButtons()`, are Android's
   (`BottomBarLabels`): a 46-point circle filled with the accent colour (grey

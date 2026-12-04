@@ -175,36 +175,41 @@ struct AppsView: View {
             banner
 
 
-            if let err = loadError, source.isEmpty {
-                card {
-                    CopyableLabel(String(localized: "Couldn't load the app registry"), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.red)
-                    CopyableText(err, font: .callout).foregroundStyle(.red)
-                    Text("Nothing is shown rather than the last list that loaded — a failed query has no answer, and rows left over from a different one would be read as this one's.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            } else if loading && source.isEmpty {
-                card {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text("Loading app records…")
-                            .font(.callout)
+            TabPanel {
+                if let err = loadError, source.isEmpty {
+                    card {
+                        CopyableLabel(String(localized: "Couldn't load the app registry"), systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.red)
+                        CopyableText(err, font: .callout).foregroundStyle(.red)
+                        Text("Nothing is shown rather than the last list that loaded — a failed query has no answer, and rows left over from a different one would be read as this one's.")
+                            .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                } else if loading && source.isEmpty {
+                    card {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text("Loading app records…")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                } else if source.isEmpty {
+                    emptyCard
+                } else if filtered.isEmpty {
+                    noMatchCard
+                } else {
+                    list
                 }
-            } else if source.isEmpty {
-                emptyCard
-            } else if filtered.isEmpty {
-                noMatchCard
-            } else {
-                list
-            }
 
-            Spacer(minLength: 0)
-            // At the bottom, above the buttons: in reach of the thumb.
-            if chainQuery != nil { chainSearchChip }
-            toolbar
+                Spacer(minLength: 0)
+            } controls: {
+                // At the bottom, above the buttons: in reach of the thumb.
+                if chainQuery != nil { chainSearchChip }
+                toolbar
+            } tabs: {
+                tabRow
+            }
         }
         .padding()
         .sheetFrame(minWidth: 680)
@@ -329,6 +334,13 @@ struct AppsView: View {
 
     // MARK: - toolbar
 
+    /// The tabs, under the panel and nearest the buttons.
+    private var tabRow: some View {
+        PanelTabs("Tab", selection: $tab, options: Tab.allCases.map {
+            ($0, Bundle.main.localizedString(forKey: $0.rawValue, value: nil, table: nil))
+        })
+    }
+
     private var toolbar: some View {
         VStack(alignment: .leading, spacing: 10) {
             SearchRow(prompt: String(localized: "Search name, description, type…"), text: $searchText, field: $inField, fields: AppService.Field.searchable,
@@ -355,12 +367,6 @@ struct AppsView: View {
                     .help("Live, stopped, closed or all — pick Stopped to find records to recover")
                 }
             }
-            // Tabs last, nearest the buttons.
-            // Chips rather than a segmented control: five tabs are
-            // wider than a phone.
-            ChoiceChips("Tab", selection: $tab, options: Tab.allCases.map {
-                ($0, Bundle.main.localizedString(forKey: $0.rawValue, value: nil, table: nil))
-            }, scrolls: true)
         }
     }
 

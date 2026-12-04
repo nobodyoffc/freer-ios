@@ -13,7 +13,8 @@ struct ChoiceChips<Value: Hashable>: View {
     let label: LocalizedStringKey
     @Binding var selection: Value
     let options: [(value: Value, title: String)]
-    /// One row that scrolls sideways instead of wrapping — a list's tabs,
+    /// One row that scrolls sideways instead of wrapping — the Convert and
+    /// Tools pickers (a list's tabs are ``PanelTabs``),
     /// so they never take more than a line from the rows.
     var scrolls = false
 
