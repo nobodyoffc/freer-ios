@@ -78,6 +78,9 @@ struct TranscriptView: View {
 
     /// The file record the ⓘ is showing, if any.
     @State private var inspecting: Hat?
+    /// A text message open in the sheet where part of it can be picked
+    /// and copied — the bubble's own selection takes the whole text.
+    @State private var selectingText: SelectableMessageText?
 
     /// The message whose earlier versions are showing, by id.
     @State private var historyFor: String?
@@ -212,6 +215,9 @@ struct TranscriptView: View {
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .sheet(item: $inspecting) { hat in
             HatDetailSheet(session: session, hat: hat) { inspecting = nil }
+        }
+        .sheet(item: $selectingText) { item in
+            SelectTextSheet(text: item.text) { selectingText = nil }
         }
     }
 
@@ -526,6 +532,11 @@ struct TranscriptView: View {
             Button(copy.label) {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(copy.text, forType: .string)
+            }
+            if message.contentType == .text {
+                Button("Select Text") {
+                    selectingText = SelectableMessageText(text: copy.text)
+                }
             }
         }
         if canForward(message) {
@@ -1173,5 +1184,54 @@ struct NewMessagesMark: Equatable {
             ids: ids,
             overflow: !ids.isEmpty && reachedStart && page.hasOlder
         )
+    }
+}
+
+/// The words of one message, for ``SelectTextSheet``.
+struct SelectableMessageText: Identifiable {
+    let id = UUID()
+    let text: String
+}
+
+/// A message's words where the system handles can pick any part of them.
+/// SwiftUI's `textSelection` on iOS only offers the whole text, so this
+/// is a read-only `UITextView`.
+private struct SelectTextSheet: View {
+    let text: String
+    let onDone: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            SelectableTextView(text: text)
+                .padding(.horizontal)
+                .navigationTitle("Select Text")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done", action: onDone)
+                    }
+                }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+private struct SelectableTextView: UIViewRepresentable {
+    let text: String
+
+    func makeUIView(context: Context) -> UITextView {
+        let view = UITextView()
+        view.isEditable = false
+        view.isSelectable = true
+        view.backgroundColor = .clear
+        view.font = .preferredFont(forTextStyle: .body)
+        view.adjustsFontForContentSizeCategory = true
+        view.textContainerInset = UIEdgeInsets(top: 12, left: 0, bottom: 12, right: 0)
+        view.dataDetectorTypes = []
+        return view
+    }
+
+    func updateUIView(_ view: UITextView, context: Context) {
+        if view.text != text { view.text = text }
     }
 }

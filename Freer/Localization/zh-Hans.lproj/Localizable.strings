@@ -4201,3 +4201,6 @@
 "New messages" = "以下为新消息";
 "↓ %lld new" = "↓ %lld 条新消息";
 "↓ %lld+ new" = "↓ %lld+ 条新消息";
+
+/* Chat: pick part of a message's text to copy */
+"Select Text" = "选择文字";
