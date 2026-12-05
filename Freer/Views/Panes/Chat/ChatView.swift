@@ -61,6 +61,8 @@ struct ChatView: View {
     @State private var drafts: [String: String] = [:]
 
     @State private var page: MessagesStore.Page = .init(messages: [], olderCursor: nil)
+    /// Where the open thread's new part began, read before it is marked read.
+    @State private var newMark: NewMessagesMark?
 
     /// Messages typed here that the store has not taken yet, per
     /// conversation. Pressing Send has to fetch the recipient's key
@@ -460,6 +462,8 @@ struct ChatView: View {
         }
         // Opening the selected thread on a phone is when it is read.
         .onChange(of: phoneReading) { _, reading in
+            // Back on the list: the next opening finds its own new part.
+            if !reading { newMark = nil }
             if reading { openSelected() }
         }
         .onChange(of: selection[mode]) { _, _ in
@@ -1530,7 +1534,8 @@ struct ChatView: View {
                         )
                     },
                     myCid: names.cid(of: session.liveFid),
-                    announcers: announcers(of: conversation)
+                    announcers: announcers(of: conversation),
+                    newMark: newMark
                 )
 
                 if let picking, picking.conversationId == conversation.id {
@@ -1910,6 +1915,7 @@ struct ChatView: View {
     private func openSelected() {
         guard let id = selection[mode] else {
             page = .init(messages: [], olderCursor: nil)
+            newMark = nil
             return
         }
         do {
@@ -1936,6 +1942,11 @@ struct ChatView: View {
             // that one read cleared its count, and any `@` of us in it,
             // before anybody saw it. It is marked when it is opened.
             if transcriptOnScreen {
+                // Once per opening: a later reload of the same thread (a
+                // message arriving, say) keeps the divider where it was.
+                if newMark?.conversationId != id {
+                    newMark = NewMessagesMark.find(in: page, conversationId: id, me: session.liveFid)
+                }
                 markSelfMentionsSeen()
                 let nowRead = try session.chat.markRead(id)
                 reload()
