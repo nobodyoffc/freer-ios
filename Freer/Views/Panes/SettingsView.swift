@@ -19,8 +19,11 @@ import FCUI
 /// Mac's are one form, which on a phone is a long way to scroll for the
 /// one row wanted. Each page here is a section or two of that form.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    /// The CID, the master, the home and this device's BASE.
+    /// The CID and the master.
     case identity
+    /// This device's BASE and the servers carved on chain, with balances —
+    /// Android's Servers page.
+    case servers
     case appearance
     case mail
     case security
@@ -31,6 +34,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .identity:    return String(localized: "Identity")
+        case .servers:     return String(localized: "Servers")
         case .appearance:  return String(localized: "Appearance")
         case .mail:        return String(localized: "Cmail")
         case .security:    return String(localized: "Security")
@@ -41,6 +45,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .identity:    return "person.text.rectangle"
+        case .servers:     return "server.rack"
         case .appearance:  return "paintbrush"
         case .mail:        return "envelope"
         case .security:    return "lock.shield"
@@ -156,7 +161,9 @@ struct SettingsView: View {
         Form {
             switch page {
             case .identity:
-                IdentitySettingsSection(session: session) { baseOnThisMac }
+                IdentitySettingsSection(session: session)
+            case .servers:
+                ServersSettingsSection(session: session) { baseOnThisMac }
             case .appearance:
                 appearanceSection
             case .mail:
@@ -175,8 +182,9 @@ struct SettingsView: View {
                 }
             }
 
-            // Maintenance has a button and nothing to save.
-            if page != .maintenance {
+            // Maintenance has a button and nothing to save; Identity's
+            // records are carves of their own.
+            if page != .maintenance && page != .identity {
                 saveSection
             }
         }

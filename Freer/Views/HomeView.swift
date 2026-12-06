@@ -561,7 +561,7 @@ struct HomeView: View {
     private var baseNotice: some View {
         if let base = appState.baseUnreachable {
             Button {
-                appState.openSettings(.identity)
+                appState.openSettings(.servers)
             } label: {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "icloud.slash")
