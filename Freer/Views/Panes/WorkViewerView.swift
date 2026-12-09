@@ -32,12 +32,9 @@ enum ViewedWork: Identifiable {
 }
 
 extension View {
-    /// Presents ``WorkViewerView`` full screen while `item` is set;
-    /// `onDismiss` lets a reader showing only local bytes pick up what
-    /// the viewer fetched.
-    func workViewer(_ item: Binding<ViewedWork?>, session: ActiveSession,
-                    onDismiss: (() -> Void)? = nil) -> some View {
-        fullScreenCover(item: item, onDismiss: onDismiss) { work in
+    /// Presents ``WorkViewerView`` full screen while `item` is set.
+    func workViewer(_ item: Binding<ViewedWork?>, session: ActiveSession) -> some View {
+        fullScreenCover(item: item) { work in
             WorkViewerView(session: session, work: work)
         }
     }
@@ -140,7 +137,7 @@ struct WorkViewerView: View {
                     undecodable
                 }
             case .video:
-                VideoPlayerView(player: player ?? MediaViewerSheet.videoPlayer(url, format: format))
+                VideoPlayerView(player: player ?? Self.videoPlayer(url, format: format))
                     .background(Color.black)
             case .sound:
                 AudioPlaybackView(url: url, format: format)
@@ -266,7 +263,7 @@ struct WorkViewerView: View {
             url = fetched
             picture = decoded
             if shownKind == .video {
-                let p = MediaViewerSheet.videoPlayer(fetched, format: format)
+                let p = Self.videoPlayer(fetched, format: format)
                 player = p
                 p.play()
             }
@@ -303,6 +300,10 @@ struct WorkViewerView: View {
         }
     }
 
+    private static func videoPlayer(_ url: URL, format: String?) -> AVPlayer {
+        AVPlayer(playerItem: AVPlayerItem(asset: mediaAsset(url, format: format, fallback: "video/mp4")))
+    }
+
     private func fail(_ why: String) {
         failure = why
         transfer = nil
@@ -317,5 +318,18 @@ struct WorkViewerView: View {
                 try FileManager.default.copyItem(at: source, to: target)
             }
         }
+    }
+}
+
+/// The icon behind a reader's Document or Cover ID: it shows the work
+/// (or the cover) on the viewer, which downloads it if need be.
+struct WorkOpenButton: View {
+    let systemImage: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Image(systemName: systemImage) }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(Text("Open"))
     }
 }

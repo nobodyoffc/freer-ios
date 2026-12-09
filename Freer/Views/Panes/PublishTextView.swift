@@ -431,23 +431,39 @@ struct PublishTextView: View {
                 .help("Only the publisher can delete or recover a record")
             }
 
-            // A cover leads the row when it has one; the publisher stays
-            // one click away on the "By" line.
+            // A cover leads the row when it has one, else the publisher's
+            // avatar. On a published text either one opens the text on the
+            // viewer, with a document badge to say so; the publisher stays
+            // one tap away on the "By" line, and the rest of the row opens
+            // the reader.
             CoverThumbnail(session: session, coverId: record.cover, side: 40) {
-                Button { inspectFid(record.publisher ?? "") } label: {
+                if viewable(record) {
                     FidAvatarView(fid: record.publisher ?? "", size: 40)
+                } else {
+                    Button { inspectFid(record.publisher ?? "") } label: {
+                        FidAvatarView(fid: record.publisher ?? "", size: 40)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Show this FID's details, standing and ratings")
                 }
-                .buttonStyle(.plain)
-                .help("Show this FID's details, standing and ratings")
             }
-            // A published text's cover opens the text on the viewer; the
-            // rest of the row opens the reader.
             .contentShape(Rectangle())
             .onTapGesture {
+                if viewable(record) { view(record) } else if record.onChain == false { editing = record } else { open(record) }
+            }
+            .overlay(alignment: .bottomTrailing) {
                 if viewable(record) {
-                    viewing = .text(record)
-                    markRead(record)
-                } else if record.onChain == false { editing = record } else { open(record) }
+                    Button { view(record) } label: {
+                        Image(systemName: "doc.text.fill")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 18, height: 18)
+                            .background(Circle().fill(.black.opacity(0.6)))
+                    }
+                    .buttonStyle(.plain)
+                    .offset(x: 3, y: 3)
+                    .accessibilityLabel(Text("Open"))
+                }
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -866,7 +882,13 @@ struct PublishTextView: View {
     }
 
     private func viewable(_ record: TextRecord) -> Bool {
-        record.onChain != false && !selecting && record.cover != nil && (record.did ?? "").isEmpty == false
+        record.onChain != false && !selecting && (record.did ?? "").isEmpty == false
+    }
+
+    /// The text on the viewer, downloading it if need be.
+    private func view(_ record: TextRecord) {
+        viewing = .text(record)
+        markRead(record)
     }
 
     private func markRead(_ record: TextRecord) {
