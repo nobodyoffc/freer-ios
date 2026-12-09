@@ -269,6 +269,9 @@ struct WorkViewerView: View {
             }
             transfer = nil
             loading = false
+            // Rows on screen showing this work, or this cover, draw it
+            // now rather than on their next reload.
+            if !wasLocal { CoverRecords.shared.kept.insert(did) }
         } catch {
             fail(String(describing: error))
         }
