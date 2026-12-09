@@ -48,7 +48,9 @@ extension View {
 /// and nothing else fetches these bytes unasked.
 /// Fetches a work (this device, then our DISK, the record's DISKs, the
 /// publisher's), showing the download's progress, and then shows it: a
-/// picture, a playing video, a sound, a document.
+/// picture, a playing video, a sound, a document. A picture can be
+/// zoomed, and a tap on it (or its ⛶ button) hides the title, the button
+/// row and the status bar; a video has the player's own full-screen button.
 struct WorkViewerView: View {
     let session: ActiveSession
     let work: ViewedWork
@@ -62,23 +64,16 @@ struct WorkViewerView: View {
     @State private var transfer: TransferProgress?
     /// For a cover: the Image it resolved to.
     @State private var coverRecord: MediaRecord?
+    @State private var fullScreen = false
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text(work.title).font(.headline).lineLimit(1)
-                Spacer()
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark.circle.fill").font(.title2)
-                }
-                .foregroundStyle(.secondary)
-                .accessibilityLabel(Text("Close"))
+            if !fullScreen {
+                titleRow
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if url != nil {
+            if url != nil && !fullScreen {
                 Divider()
                 HStack(spacing: 16) {
                     Button {
@@ -90,7 +85,25 @@ struct WorkViewerView: View {
                 .padding(12)
             }
         }
+        .background(fullScreen ? Color.black : Color.clear)
+        .statusBarHidden(fullScreen)
+        .persistentSystemOverlays(fullScreen ? .hidden : .automatic)
+        .animation(.easeInOut(duration: 0.2), value: fullScreen)
         .task { await load() }
+    }
+
+    private var titleRow: some View {
+            HStack {
+                Text(work.title).font(.headline).lineLimit(1)
+                Spacer()
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark.circle.fill").font(.title2)
+                }
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(Text("Close"))
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
     }
 
     @ViewBuilder
@@ -119,11 +132,10 @@ struct WorkViewerView: View {
             switch shownKind {
             case .picture:
                 if let picture {
-                    Image(nsImage: picture)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
+                    ZoomableImage(Image(nsImage: picture), size: picture.size) { fullScreen.toggle() }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Color.black)
+                        .overlay(alignment: .bottomTrailing) { fullScreenButton }
                 } else {
                     undecodable
                 }
@@ -142,6 +154,20 @@ struct WorkViewerView: View {
                 }
             }
         }
+    }
+
+    private var fullScreenButton: some View {
+        Button { fullScreen.toggle() } label: {
+            Image(systemName: fullScreen
+                  ? "arrow.down.right.and.arrow.up.left"
+                  : "arrow.up.left.and.arrow.down.right")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(Color.black.opacity(0.4)))
+        }
+        .accessibilityLabel(fullScreen ? Text("Exit full screen") : Text("Full screen"))
+        .padding(16)
     }
 
     private var undecodable: some View {
@@ -227,6 +253,7 @@ struct WorkViewerView: View {
             }
             transfer = t
         }
+        fetchCover()
         do {
             let wasLocal = body.isLocal(did: did)
             if !wasLocal, let size = await body.diskSize(did: did) { meter.onTotal(size) }
@@ -247,6 +274,32 @@ struct WorkViewerView: View {
             loading = false
         } catch {
             fail(String(describing: error))
+        }
+    }
+
+    /// Playing a Video (or reading a Text) fetches its cover too, so the
+    /// list's row shows the cover from then on: the sign that the work is
+    /// on this device. Runs beside the work's own download; rows already
+    /// on screen pick it up through `CoverRecords.kept`.
+    private func fetchCover() {
+        let cover: String?
+        switch work {
+        case .media(.video, let r), .media(.sound, let r): cover = r.cover
+        case .text(let r): cover = r.cover
+        default: cover = nil
+        }
+        guard let cover, !cover.isEmpty else { return }
+        let session = session
+        Task {
+            guard let r = await CoverRecords.shared.record(cover, session: session),
+                  !r.isDeleted, let did = r.did, did.count == 64 else { return }
+            let body = session.publishBody
+            if !body.isLocal(did: did) {
+                guard (try? await body.fetchURL(
+                    did: did, publisher: r.publisher, locas: r.locas, work: try? Hat.fromMedia(r)
+                )) != nil else { return }
+            }
+            CoverRecords.shared.kept.insert(did)
         }
     }
 

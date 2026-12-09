@@ -464,12 +464,14 @@ struct TokensView: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
+                // Title and date share the top line; the chips get a line of
+                // their own, so a phone's width is not split four ways.
+                HStack(alignment: .top, spacing: 6) {
                     Text(token?.displayName
                          ?? holder.tokenId?.elidingMiddle(head: 8, tail: 8)
                          ?? String(localized: "Unknown token"))
                         .font(.body.bold())
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .truncationMode(.middle)
 
                     if let token {
@@ -585,16 +587,20 @@ struct TokensView: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
 
-                    ForEach(chips(for: token), id: \.0) { text, color in
-                        chip(text, color: color)
-                    }
-
                     Spacer(minLength: 8)
 
                     if let t = token.lastTime {
                         DateStampText(seconds: t, twoRows: true)
                             .font(.caption)
                             .foregroundStyle(.tertiary)
+                    }
+                }
+
+                if !chips(for: token).isEmpty {
+                    FlowRow(spacing: 6) {
+                        ForEach(chips(for: token), id: \.0) { text, color in
+                            chip(text, color: color)
+                        }
                     }
                 }
 

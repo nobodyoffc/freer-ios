@@ -418,15 +418,13 @@ struct ProofsView: View {
             .help("Show this FID's details, standing and ratings")
 
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
+                // Title and date share the top line; the chips get a line of
+                // their own, so a phone's width is not split four ways.
+                HStack(alignment: .top, spacing: 6) {
                     Text(proof.title?.isEmpty == false ? proof.title! : String(localized: "Untitled proof"))
                         .font(.body.bold())
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .truncationMode(.middle)
-
-                    ForEach(chips(for: proof), id: \.0) { text, color in
-                        chip(text, color: color)
-                    }
 
                     Spacer(minLength: 8)
 
@@ -434,6 +432,14 @@ struct ProofsView: View {
                         DateStampText(seconds: t, twoRows: true)
                             .font(.caption)
                             .foregroundStyle(.tertiary)
+                    }
+                }
+
+                if !chips(for: proof).isEmpty {
+                    FlowRow(spacing: 6) {
+                        ForEach(chips(for: proof), id: \.0) { text, color in
+                            chip(text, color: color)
+                        }
                     }
                 }
 

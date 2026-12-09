@@ -58,6 +58,8 @@ struct DateStampText: View {
                 Text(DateStamp.time(date))
             }
             .monospacedDigit()
+            // Never wrapped: a narrow row squeezes the title, not the date.
+            .fixedSize()
         } else {
             Text(DateStamp.full(date)).monospacedDigit()
         }

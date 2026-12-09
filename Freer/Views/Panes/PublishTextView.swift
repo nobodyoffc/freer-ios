@@ -451,15 +451,13 @@ struct PublishTextView: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
+                // Title and date share the top line; the chips get a line of
+                // their own, so a phone's width is not split four ways.
+                HStack(alignment: .top, spacing: 6) {
                     Text(record.title?.isEmpty == false ? record.title! : String(localized: "Untitled"))
                         .font(.body.bold())
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .truncationMode(.middle)
-
-                    ForEach(chips(for: record), id: \.0) { text, color in
-                        chip(text, color: color)
-                    }
 
                     Spacer(minLength: 8)
 
@@ -467,6 +465,14 @@ struct PublishTextView: View {
                         DateStampText(seconds: t, twoRows: true)
                             .font(.caption)
                             .foregroundStyle(.tertiary)
+                    }
+                }
+
+                if !chips(for: record).isEmpty {
+                    FlowRow(spacing: 6) {
+                        ForEach(chips(for: record), id: \.0) { text, color in
+                            chip(text, color: color)
+                        }
                     }
                 }
 
