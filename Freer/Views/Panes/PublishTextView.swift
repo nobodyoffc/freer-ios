@@ -75,6 +75,8 @@ struct PublishTextView: View {
     /// The draft open in the editor, or the carved record being revised.
     @State private var editing: TextRecord?
     @State private var reading: TextRecord?
+    /// A row's text on the full-screen viewer.
+    @State private var viewing: ViewedWork?
     @State private var pendingDelete: [TextRecord] = []
     @State private var busyId: String?
     @State private var actionError: String?
@@ -198,6 +200,7 @@ struct PublishTextView: View {
                 onClose: { reading = nil }
             )
         }
+        .workViewer($viewing, session: session)
         .alert(
             pendingDelete.count == 1 ? "Delete this text?" : "Delete \(pendingDelete.count) texts?",
             isPresented: Binding(
@@ -436,6 +439,15 @@ struct PublishTextView: View {
                 }
                 .buttonStyle(.plain)
                 .help("Show this FID's details, standing and ratings")
+            }
+            // A published text's cover opens the text on the viewer; the
+            // rest of the row opens the reader.
+            .contentShape(Rectangle())
+            .onTapGesture {
+                if viewable(record) {
+                    viewing = .text(record)
+                    markRead(record)
+                } else if record.onChain == false { editing = record } else { open(record) }
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -844,6 +856,14 @@ struct PublishTextView: View {
     /// Open the reader, and mark a followed row read on the way.
     private func open(_ record: TextRecord) {
         reading = record
+        markRead(record)
+    }
+
+    private func viewable(_ record: TextRecord) -> Bool {
+        record.onChain != false && !selecting && record.cover != nil && (record.did ?? "").isEmpty == false
+    }
+
+    private func markRead(_ record: TextRecord) {
         if (try? session.following.markRead(.text, id: record.id)) == true {
             if let i = followed.firstIndex(where: { $0.id == record.id }) { followed[i].unread = false }
             appState.reloadFollowingUnread()

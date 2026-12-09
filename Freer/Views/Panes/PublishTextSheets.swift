@@ -428,6 +428,12 @@ struct TextReaderSheet: View {
     @State private var bodyURL: URL?
     @State private var loadingBody = true
     @State private var bodyError: String?
+    /// The body is not on this device: the reader fetches nothing unasked,
+    /// it offers the viewer instead.
+    @State private var notHere = false
+    /// Bumped when the viewer closes, so a cover it fetched is drawn.
+    @State private var coverEpoch = 0
+    @State private var viewing: ViewedWork?
 
     /// Set while the rating composer is up.
     @State private var rating = false
@@ -441,7 +447,8 @@ struct TextReaderSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     if let cover = record.cover {
-                        CoverView(session: session, imageId: cover)
+                        CoverView(session: session, imageId: cover, onOpen: { viewing = .cover(cover) })
+                            .id(coverEpoch)
                         Divider()
                     }
                     bodySection
@@ -487,6 +494,10 @@ struct TextReaderSheet: View {
                 onDone: { _ in rating = false },
                 onCancel: { rating = false }
             )
+        }
+        .workViewer($viewing, session: session) {
+            coverEpoch += 1
+            loadBody()
         }
         .onAppear { loadBody() }
     }
@@ -553,7 +564,12 @@ struct TextReaderSheet: View {
 
             HStack(spacing: 12) {
                 idLine(String(localized: "Record"), record.id)
-                if let did = record.did { idLine(String(localized: "Document"), did) }
+                if let did = record.did {
+                    idLine(String(localized: "Document"), did)
+                    Button { viewing = .text(record) } label: { Image(systemName: "eye") }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(Text("Open"))
+                }
             }
             PublishLocasLine(locas: record.locas)
         }
@@ -585,6 +601,11 @@ struct TextReaderSheet: View {
             // decides from the bytes. Records carved before texts were
             // files are plain text and still read as such.
             PublishDocumentView(url: url, format: record.format, title: record.name)
+        } else if notHere {
+            HStack(spacing: 10) {
+                Text("Not on this device yet.").font(.callout).foregroundStyle(.secondary)
+                Button { viewing = .text(record) } label: { Label("Open", systemImage: "eye") }
+            }
         } else if record.did == nil {
             Label("This record has no body", systemImage: "doc")
                 .font(.callout)
@@ -608,6 +629,13 @@ struct TextReaderSheet: View {
             loadingBody = false
             return
         }
+        // Only what is here already: downloading is the viewer's.
+        guard session.publishBody.isLocal(did: did) else {
+            notHere = true
+            loadingBody = false
+            return
+        }
+        notHere = false
         loadingBody = true
         bodyError = nil
         Task {
