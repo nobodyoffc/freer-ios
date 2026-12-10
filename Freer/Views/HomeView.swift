@@ -960,7 +960,7 @@ struct CountBadge: View {
 /// Cmail is on their phone finds it in the same place here. Android's
 /// `GridLayout` places each tile by row and column, so its file order is
 /// not its screen order: follow the `layout_row`/`layout_column`
-/// attributes. Statement has no tile; TOTP is in the Tools pane, as in
+/// attributes. Carve has no tile (it is in Pay); TOTP is in the Tools pane, as in
 /// Android's Tools menu; Logs and First FCH are in the settings menu,
 /// where Android has them.
 struct HomeTile: Identifiable {
@@ -1030,17 +1030,17 @@ struct HomeTile: Identifiable {
     static let totpTitle = String(localized: "TOTP")
 
     /// Three to a row, in the rows and columns Android's `activity_home`
-    /// grid places them: Text, Image and Video as the fourth row, and
-    /// Sound under Text.
+    /// grid places them: Sound, Statement and Disk as the fourth row,
+    /// Text, Image and Video under them. Carve is a button in Pay.
     static let all: [HomeTile] = [
         pane(.news), pane(.convert, String(localized: "Convert")), pane(.crypto, String(localized: "Tools")),
         pane(.protocols, String(localized: "Protocol")), pane(.services, String(localized: "Service")), pane(.codes),
         pane(.proofs, String(localized: "Proof")), pane(.tokens, String(localized: "Token"), asset: "tile.chip"),
         pane(.apps, String(localized: "APP"), asset: "tile.app"),
+        pane(.publishSound), pane(.publishStatement), pane(.files),
         pane(.publishText), pane(.publishImage), pane(.publishVideo),
-        pane(.publishSound), pane(.secrets, String(localized: "Secret")), pane(.files),
-        pane(.todo), pane(.transactions, String(localized: "TX"), asset: "tile.tx"), pane(.cash),
-        pane(.carve, asset: "tile.carve"),
+        pane(.todo), pane(.secrets, String(localized: "Secret")), pane(.cash),
+        pane(.transactions, String(localized: "TX"), asset: "tile.tx"),
         HomeTile(title: String(localized: "Receive"), icon: .asset("tile.receive"), target: .receive),
         HomeTile(title: String(localized: "Pay"), icon: .system("paperplane"), target: .pay),
         chat(.square, String(localized: "Square"), asset: "tile.group"),

@@ -2048,8 +2048,9 @@
 "Memo" = "备注";
 "Detail" = "详情";
 "Permissions" = "权限";
-"See statement" = "查看声明";
-"See writings" = "查看文章";
+"Follow" = "关注";
+"All kinds" = "全部类别";
+"%lld of %lld kinds" = "%2$lld 类中的 %1$lld 类";
 "Add contact" = "添加联系人";
 "Edit contact" = "编辑联系人";
 "Its carve has not confirmed yet. Edit it once a block confirms it; one still unconfirmed after 2 hours is dropped at the next refresh." = "其上链尚未确认。请在区块确认后再编辑；2 小时后仍未确认的会在下次刷新时被丢弃。";
@@ -4268,3 +4269,4 @@
 "The bytes hash to the carved document ID, so this is the right file. Open it to hand it to another app." = "字节与链上记录的文档 ID 相符，文件无误，只是这里无法显示。打开它，交给其他应用处理。";
 "Full screen" = "全屏";
 "Exit full screen" = "退出全屏";
+"Read the statement" = "阅读声明";

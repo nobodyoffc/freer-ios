@@ -245,6 +245,14 @@ struct SendPaymentView: View {
         }
         .help("Compose the transaction by hand — choose the coins, pay several people at once, add a message or a time lock.")
 
+        // Carve: free text into an OP_RETURN. Android moved it here from
+        // its own home tile.
+        Button {
+            appState.selectedPane = .carve
+        } label: {
+            Label("Carve", systemImage: "signature")
+        }
+
         if session.canSign {
             Button {
                 sendError = nil
