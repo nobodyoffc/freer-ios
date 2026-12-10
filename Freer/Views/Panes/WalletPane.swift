@@ -50,10 +50,10 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
 
     // Publish
     case publishText
-    case publishStatement
     case publishImage
     case publishSound
     case publishVideo
+    case publishStatement
 
     // Construct
     case protocols

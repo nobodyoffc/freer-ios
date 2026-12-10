@@ -327,12 +327,15 @@ struct PublishStatementView: View {
     @ViewBuilder
     private func row(_ statement: Statement) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Button { inspectFid(statement.publisher ?? "") } label: {
+            // The thumbnail reads the statement in full, as a Text's does;
+            // the publisher's details are on the "By" line below.
+            Button {
+                if statement.onChain == false { editingDraft = statement } else { open(statement) }
+            } label: {
                 FidAvatarView(fid: statement.publisher ?? "", size: 40)
             }
             .buttonStyle(.plain)
-            .help("Show this FID's details, standing and ratings")
-            // The statement in full, as a Text's thumbnail opens it.
+            .accessibilityLabel(Text(statement.onChain == false ? "Edit" : "Read the statement"))
             .overlay(alignment: .bottomTrailing) {
                 if statement.onChain != false {
                     Button { open(statement) } label: {
