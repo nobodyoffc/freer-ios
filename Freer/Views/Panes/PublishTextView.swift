@@ -75,6 +75,10 @@ struct PublishTextView: View {
     /// The draft open in the editor, or the carved record being revised.
     @State private var editing: TextRecord?
     @State private var reading: TextRecord?
+    /// The row whose Rate button was pressed.
+    @State private var rateTarget: TextRecord?
+    /// The row whose Remarks button was pressed.
+    @State private var remarksTarget: TextRecord?
     /// A row's text on the full-screen viewer.
     @State private var viewing: ViewedWork?
     @State private var pendingDelete: [TextRecord] = []
@@ -191,6 +195,27 @@ struct PublishTextView: View {
                 loadLocal()
                 handle(result)
             }
+        }
+        .sheet(item: $remarksTarget) { record in
+            RemarksSheet(session: session, targetId: record.id, title: record.title,
+                         name: { names[$0] }, onClose: { remarksTarget = nil })
+        }
+        .sheet(item: $rateTarget) { record in
+            RateRecordSheet(
+                session: session,
+                kind: .text,
+                subjectId: record.id,
+                title: record.title?.isEmpty == false ? record.title! : String(localized: "Untitled"),
+                owner: record.publisher,
+                currentRate: record.tRate,
+                currentCdd: record.tCdd,
+                onDone: { txid in
+                    rateTarget = nil
+                    actionError = nil
+                    actionNote = String(localized: "Rating sent — tx \(txid.elidingMiddle(head: 8, tail: 8)). The average moves once a block confirms it.")
+                },
+                onCancel: { rateTarget = nil }
+            )
         }
         .sheet(item: $reading) { record in
             TextReaderSheet(
@@ -537,6 +562,8 @@ struct PublishTextView: View {
                 Button("Edit draft") { editing = record }
             } else {
                 Button("Read") { open(record) }
+                if canRate(record) { Button("Rate…") { rateTarget = record } }
+                Button("Remarks…") { remarksTarget = record }
                 if record.canUpdate(as: session.liveFid) && session.canSign {
                     Button("Publish a new edition…") { editing = record }
                 }
@@ -555,6 +582,13 @@ struct PublishTextView: View {
                 }
             }
         }
+    }
+
+    /// Its own publisher may not rate a work, nor anyone a deleted one
+    /// or one with no key to sign with.
+    private func canRate(_ record: TextRecord) -> Bool {
+        record.onChain != false && !record.id.isEmpty && !record.isDeleted
+            && record.publisher != session.liveFid && session.canSign
     }
 
     @ViewBuilder
@@ -586,6 +620,28 @@ struct PublishTextView: View {
                 }
                 .controlSize(.small)
                 .disabled(busy)
+
+                // Its own publisher may not rate a work — the parser
+                // discards such a carve after the fee is spent.
+                if canRate(record) {
+                    Button {
+                        rateTarget = record
+                    } label: {
+                        Label("Rate", systemImage: "star")
+                    }
+                    .labelStyle(.iconOnly)
+                    .controlSize(.small)
+                    .disabled(busy)
+                }
+
+                Button {
+                    remarksTarget = record
+                } label: {
+                    Label("Remarks", systemImage: "text.bubble")
+                }
+                .labelStyle(.iconOnly)
+                .controlSize(.small)
+                .disabled(record.id.isEmpty)
 
                 if record.canUpdate(as: session.liveFid) && session.canSign {
                     Button {

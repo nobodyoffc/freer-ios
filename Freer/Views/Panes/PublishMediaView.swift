@@ -81,6 +81,10 @@ struct PublishMediaView: View {
     /// The draft open in the editor, or the carved record being revised.
     @State private var editing: MediaRecord?
     @State private var reading: MediaRecord?
+    /// The row whose Rate button was pressed.
+    @State private var rateTarget: MediaRecord?
+    /// The row whose Remarks button was pressed.
+    @State private var remarksTarget: MediaRecord?
     /// Whether the record being read was opened by its ▶, to play at once.
     /// A row's file on the full-screen viewer.
     @State private var viewing: ViewedWork?
@@ -201,6 +205,27 @@ struct PublishMediaView: View {
                 loadLocal()
                 handle(result)
             }
+        }
+        .sheet(item: $remarksTarget) { record in
+            RemarksSheet(session: session, targetId: record.id, title: record.title,
+                         name: { names[$0] }, onClose: { remarksTarget = nil })
+        }
+        .sheet(item: $rateTarget) { record in
+            RateRecordSheet(
+                session: session,
+                kind: RatableKind(mediaKind: kind),
+                subjectId: record.id,
+                title: record.title?.isEmpty == false ? record.title! : String(localized: "Untitled"),
+                owner: record.publisher,
+                currentRate: record.tRate,
+                currentCdd: record.tCdd,
+                onDone: { txid in
+                    rateTarget = nil
+                    actionError = nil
+                    actionNote = String(localized: "Rating sent — tx \(txid.elidingMiddle(head: 8, tail: 8)). The average moves once a block confirms it.")
+                },
+                onCancel: { rateTarget = nil }
+            )
         }
         .sheet(item: $reading) { record in
             MediaViewerSheet(
@@ -544,6 +569,8 @@ struct PublishMediaView: View {
                 Button("Edit draft") { editing = record }
             } else {
                 Button("View") { open(record) }
+                if canRate(record) { Button("Rate…") { rateTarget = record } }
+                Button("Remarks…") { remarksTarget = record }
                 if record.canUpdate(as: session.liveFid) && session.canSign {
                     Button("Publish a new edition…") { editing = record }
                 }
@@ -562,6 +589,13 @@ struct PublishMediaView: View {
                 }
             }
         }
+    }
+
+    /// Its own publisher may not rate a work, nor anyone a deleted one
+    /// or one with no key to sign with.
+    private func canRate(_ record: MediaRecord) -> Bool {
+        record.onChain != false && !record.id.isEmpty && !record.isDeleted
+            && record.publisher != session.liveFid && session.canSign
     }
 
     @ViewBuilder
@@ -593,6 +627,28 @@ struct PublishMediaView: View {
                 }
                 .controlSize(.small)
                 .disabled(busy)
+
+                // Its own publisher may not rate a work — the parser
+                // discards such a carve after the fee is spent.
+                if canRate(record) {
+                    Button {
+                        rateTarget = record
+                    } label: {
+                        Label("Rate", systemImage: "star")
+                    }
+                    .labelStyle(.iconOnly)
+                    .controlSize(.small)
+                    .disabled(busy)
+                }
+
+                Button {
+                    remarksTarget = record
+                } label: {
+                    Label("Remarks", systemImage: "text.bubble")
+                }
+                .labelStyle(.iconOnly)
+                .controlSize(.small)
+                .disabled(record.id.isEmpty)
 
                 if record.canUpdate(as: session.liveFid) && session.canSign {
                     Button {
