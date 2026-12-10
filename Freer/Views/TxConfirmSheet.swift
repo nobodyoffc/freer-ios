@@ -67,7 +67,7 @@ struct TxConfirmSheet: View {
         .sheetFrame(minWidth: 580, minHeight: 540)
         .bottomBar(back: { onAnswer(.decline) }) {
             Button { onAnswer(.approve) } label: {
-                Label("Approve & sign", systemImage: "signature")
+                Label("Send", systemImage: "paperplane")
             }
         }
         .sheet(isPresented: $showPicker) {
@@ -562,7 +562,7 @@ struct TxConfirmSheet: View {
     // MARK: - buttons
 
     private var buttons: some View {
-        // Back, in the bar below, is "Don't sign".
+        // Back, in the bar below, declines.
         Text("Nothing is signed or broadcast until you approve.")
             .font(.caption)
             .foregroundStyle(.secondary)
