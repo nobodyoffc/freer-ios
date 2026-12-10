@@ -957,13 +957,12 @@ struct CountBadge: View {
 /// One square of the home grid.
 ///
 /// **The order is Android's**, row for row, so someone who knows where
-/// Cmail is on their phone finds it in the same place here — except the
-/// second row, which holds the publishing tiles Android lacks (Text,
-/// Image, Video). Android's `GridLayout` places each tile by row and
-/// column, so its file order is not its screen order: follow the
-/// `layout_row`/`layout_column` attributes. Statement and Sound have no
-/// tile; Logs and First FCH are in the settings menu, where Android has
-/// them.
+/// Cmail is on their phone finds it in the same place here. Android's
+/// `GridLayout` places each tile by row and column, so its file order is
+/// not its screen order: follow the `layout_row`/`layout_column`
+/// attributes. Statement has no tile; TOTP is in the Tools pane, as in
+/// Android's Tools menu; Logs and First FCH are in the settings menu,
+/// where Android has them.
 struct HomeTile: Identifiable {
     enum Target {
         case pane(WalletPane)
@@ -1031,16 +1030,15 @@ struct HomeTile: Identifiable {
     static let totpTitle = String(localized: "TOTP")
 
     /// Three to a row, in the rows and columns Android's `activity_home`
-    /// grid places them, with Text, Image and Video added as the second
-    /// row.
+    /// grid places them: Text, Image and Video as the fourth row, and
+    /// Sound under Text.
     static let all: [HomeTile] = [
         pane(.news), pane(.convert, String(localized: "Convert")), pane(.crypto, String(localized: "Tools")),
-        pane(.publishText), pane(.publishImage), pane(.publishVideo),
         pane(.protocols, String(localized: "Protocol")), pane(.services, String(localized: "Service")), pane(.codes),
         pane(.proofs, String(localized: "Proof")), pane(.tokens, String(localized: "Token"), asset: "tile.chip"),
         pane(.apps, String(localized: "APP"), asset: "tile.app"),
-        HomeTile(title: totpTitle, icon: .asset("tile.totp"), target: .totp),
-        pane(.secrets, String(localized: "Secret")), pane(.files),
+        pane(.publishText), pane(.publishImage), pane(.publishVideo),
+        pane(.publishSound), pane(.secrets, String(localized: "Secret")), pane(.files),
         pane(.todo), pane(.transactions, String(localized: "TX"), asset: "tile.tx"), pane(.cash),
         pane(.carve, asset: "tile.carve"),
         HomeTile(title: String(localized: "Receive"), icon: .asset("tile.receive"), target: .receive),

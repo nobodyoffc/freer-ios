@@ -9,8 +9,10 @@ import FCUI
 /// form over the FCCore/FCDomain primitives; results are click-to-copy.
 /// APK key (ApkKeyToolView.swift) is Mac-only: the Android signing key
 /// derived from the main FID.
-/// TOTP lives with Secrets (Phase 8.2), not here.
+/// TOTP lives with Secrets (Phase 8.2); its chip here opens the Secret
+/// pane on its TOTP codes, as Android's Tools menu opens its TOTP screen.
 struct ToolsView: View {
+    @Environment(AppState.self) private var appState
     let session: ActiveSession
 
     private enum Tool: String, CaseIterable, Identifiable {
@@ -21,6 +23,7 @@ struct ToolsView: View {
         case hash = "Hash"
         case random = "Random"
         case apkKey = "APK key"
+        case totp = "TOTP"
         var id: String { rawValue }
     }
 
@@ -40,6 +43,7 @@ struct ToolsView: View {
                     case .hash:    HashToolView()
                     case .random:  RandomToolView()
                     case .apkKey:  ApkKeyToolView(session: session)
+                    case .totp:    EmptyView()
                     }
                 }
                 .padding(20)
@@ -55,6 +59,11 @@ struct ToolsView: View {
         .padding()
         .sheetFrame(minWidth: 480)
         .toolBottomBar()
+        .onChange(of: tool) { old, new in
+            guard new == .totp else { return }
+            tool = old
+            appState.openSecrets(totp: true)
+        }
     }
 }
 

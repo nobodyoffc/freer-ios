@@ -212,9 +212,9 @@ final class WalkthroughTests: XCTestCase {
         snap("home-scrolled")
 
         // Every tile, in grid order.
-        let tiles = ["News", "Convert", "Tools", "Text", "Image", "Video",
-                     "Protocol", "Service", "Code", "Proof", "Token", "APP",
-                     "TOTP", "Secret", "Files", "Todo", "TX", "Cash",
+        let tiles = ["News", "Convert", "Tools", "Protocol", "Service", "Code",
+                     "Proof", "Token", "APP", "Text", "Image", "Video",
+                     "Sound", "Secret", "Files", "Todo", "TX", "Cash",
                      "Carve", "Receive", "Pay", "Square", "Team", "Room",
                      "Contact", "Cmail", "Talk"]
         for title in tiles {
