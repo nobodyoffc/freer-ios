@@ -294,51 +294,52 @@ struct FilesView: View {
         let id = hat.id ?? ""
         let status = statuses[id] ?? .missing
 
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: Self.icon(for: hat))
-                .font(.title3)
-                .foregroundStyle(.secondary)
-                .frame(width: 40, height: 40)
-                .background(Circle().fill(Color.secondary.opacity(0.1)))
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: Self.icon(for: hat))
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Color.secondary.opacity(0.1)))
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(hat.displayName)
-                        .font(.body.bold())
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    chip(status.label, color: status.color).help(status.help)
-                }
-
-                HStack(spacing: 8) {
-                    if let size = hat.size {
-                        Text(Self.formatBytes(size))
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text(hat.displayName)
+                            .font(.body.bold())
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        chip(status.label, color: status.color).help(status.help)
                     }
-                    if let type = hat.mimeType {
-                        Text(type)
-                    }
-                    if let last = hat.last {
-                        Text(Self.formatDate(last))
-                    }
-                }
-                .font(.caption)
-                .foregroundStyle(.tertiary)
 
-                CopyableText(
-                    display: id.elidingMiddle(head: 10, tail: 8),
-                    copy: id,
-                    font: .system(.caption2, design: .monospaced)
-                )
-                .foregroundStyle(.tertiary)
+                    HStack(spacing: 8) {
+                        if let size = hat.size {
+                            Text(Self.formatBytes(size))
+                        }
+                        if let type = hat.mimeType {
+                            Text(type)
+                        }
+                        if let last = hat.last {
+                            Text(Self.formatDate(last))
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
 
-                if let note = progressText[id] {
-                    Text(note).font(.caption).foregroundStyle(.secondary)
+                    CopyableText(
+                        display: id.elidingMiddle(head: 10, tail: 8),
+                        copy: id,
+                        font: .system(.caption2, design: .monospaced)
+                    )
+                    .foregroundStyle(.tertiary)
+
+                    if let note = progressText[id] {
+                        Text(note).font(.caption).foregroundStyle(.secondary)
+                    }
                 }
             }
 
-            Spacer(minLength: 8)
-
             rowActions(hat, status: status)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
 
