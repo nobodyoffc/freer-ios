@@ -842,6 +842,9 @@ struct AppDetailSheet: View {
             }
             .disabled(!canRate)
             .help(rateHelp)
+            if app.onChain != false && !app.id.isEmpty {
+                RemarksButton(session: session, targetId: app.id, title: app.displayName, name: name)
+            }
         }
         // This sheet draws FIDs of its own, and a sheet cannot present
         // another sheet through the window's host — so it installs one.

@@ -673,6 +673,9 @@ struct ProtocolDetailSheet: View {
             }
             .disabled(!canRate)
             .help(rateHelp)
+            if spec.onChain != false && !spec.id.isEmpty {
+                RemarksButton(session: session, targetId: spec.id, title: spec.displayName, name: name)
+            }
         }
         // This sheet draws FIDs of its own, and a sheet cannot present
         // another sheet through the window's host — so it installs one.

@@ -1242,6 +1242,9 @@ struct ServiceDetailSheet: View {
             }
             .disabled(!canRate)
             .help(rateHelp)
+            if service.onChain != false && !service.sid.isEmpty {
+                RemarksButton(session: session, targetId: service.sid, title: service.displayName, name: name)
+            }
         }
         // This sheet draws FIDs of its own, and a sheet cannot present
         // another sheet through the window's host — so it installs one.

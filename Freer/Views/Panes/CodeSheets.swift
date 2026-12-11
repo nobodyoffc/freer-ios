@@ -874,6 +874,9 @@ struct CodeDetailSheet: View {
             }
             .disabled(!canRate)
             .help(rateHelp)
+            if code.onChain != false && !code.id.isEmpty {
+                RemarksButton(session: session, targetId: code.id, title: code.displayName, name: name)
+            }
         }
         // This sheet draws FIDs of its own, and a sheet cannot present
         // another sheet through the window's host — so it installs one.

@@ -126,6 +126,8 @@ struct ProtocolsView: View {
 
     @State private var composing: ProtocolComposeTarget?
     @State private var detail: ProtocolSpec?
+    /// The record whose remarks (FEIP22) are open on their own page.
+    @State private var remarksTarget: ProtocolSpec?
     @State private var closing: [ProtocolSpec] = []
     @State private var pendingStop: [ProtocolSpec] = []
     @State private var pendingRecover: [ProtocolSpec] = []
@@ -271,6 +273,10 @@ struct ProtocolsView: View {
                 name: { names[$0] },
                 onClose: { detail = nil }
             )
+        }
+        .sheet(item: $remarksTarget) { spec in
+            RemarksSheet(session: session, targetId: spec.id, title: spec.displayName,
+                         name: { names[$0] }, onClose: { remarksTarget = nil })
         }
         .sheet(isPresented: Binding(
             get: { !closing.isEmpty },
@@ -618,6 +624,9 @@ struct ProtocolsView: View {
                 Button("Edit draft") { composing = .draft(spec) }
             }
             Button("Show details") { detail = spec }
+            if spec.onChain != false && !spec.id.isEmpty {
+                Button("Remarks…") { remarksTarget = spec }
+            }
             Button("Copy protocol ID") { copyToPasteboard(spec.id) }
             if let owner = spec.owner { Button("Copy owner FID") { copyToPasteboard(owner) } }
             if spec.onChain != false {
@@ -644,6 +653,16 @@ struct ProtocolsView: View {
                     actionError = nil
                     actionNote = note
                 }
+            }
+            // FEIP22: remarks anchor on the record's publish txid, which updates keep.
+            if spec.onChain != false && !spec.id.isEmpty {
+                Button {
+                    remarksTarget = spec
+                } label: {
+                    Label("Remarks", systemImage: "text.bubble")
+                }
+                .labelStyle(.iconOnly)
+                .controlSize(.small)
             }
             if spec.onChain == false {
                 Button {

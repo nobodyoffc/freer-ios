@@ -132,6 +132,8 @@ struct AppsView: View {
 
     @State private var composing: AppComposeTarget?
     @State private var detail: AppRecord?
+    /// The record whose remarks (FEIP22) are open on their own page.
+    @State private var remarksTarget: AppRecord?
     @State private var closing: [AppRecord] = []
     @State private var pendingStop: [AppRecord] = []
     @State private var pendingRecover: [AppRecord] = []
@@ -279,6 +281,10 @@ struct AppsView: View {
                 name: { names[$0] },
                 onClose: { detail = nil }
             )
+        }
+        .sheet(item: $remarksTarget) { app in
+            RemarksSheet(session: session, targetId: app.id, title: app.displayName,
+                         name: { names[$0] }, onClose: { remarksTarget = nil })
         }
         .sheet(isPresented: Binding(
             get: { !closing.isEmpty },
@@ -663,6 +669,9 @@ struct AppsView: View {
                 Button("Edit draft") { composing = .draft(app) }
             }
             Button("Show details") { detail = app }
+            if app.onChain != false && !app.id.isEmpty {
+                Button("Remarks…") { remarksTarget = app }
+            }
             Button("Copy app ID") { copyToPasteboard(app.id) }
             if let link = app.downloads?.compactMap(\.link).first {
                 Button("Copy download link") { copyToPasteboard(link) }
@@ -692,6 +701,16 @@ struct AppsView: View {
                     actionError = nil
                     actionNote = note
                 }
+            }
+            // FEIP22: remarks anchor on the record's publish txid, which updates keep.
+            if app.onChain != false && !app.id.isEmpty {
+                Button {
+                    remarksTarget = app
+                } label: {
+                    Label("Remarks", systemImage: "text.bubble")
+                }
+                .labelStyle(.iconOnly)
+                .controlSize(.small)
             }
             if app.onChain == false {
                 Button {
