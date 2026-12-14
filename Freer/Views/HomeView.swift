@@ -473,6 +473,9 @@ struct HomeView: View {
     private static let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
 
     private func grid(for session: ActiveSession) -> some View {
+        // A servant's prikey fetched from the chain makes the same identity
+        // able to sign; nothing about `session` is observable, the revision is.
+        _ = appState.identityRevision
         let canSign = session.canSign
         return LazyVGrid(columns: Self.columns, spacing: 8) {
             ForEach(HomeTile.all) { tile in
