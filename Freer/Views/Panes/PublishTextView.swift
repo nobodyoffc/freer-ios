@@ -593,19 +593,25 @@ struct PublishTextView: View {
     /// Its own publisher may not rate a work, nor anyone a deleted one
     /// or one with no key to sign with.
     private func canRate(_ record: TextRecord) -> Bool {
-        record.onChain != false && !record.id.isEmpty && !record.isDeleted
-            && record.publisher != session.liveFid && session.canSign
+        // The owner may open the Rate sheet too: it refuses their own rating
+        // but keeps its Records, the same rule as Android.
+        record.onChain != false && !record.id.isEmpty && !record.isDeleted && session.canSign
     }
 
     @ViewBuilder
     private func actions(for record: TextRecord) -> some View {
         let busy = busyId == record.id
         HStack(spacing: 8) {
+            // Right-aligned, as on Android: the icons sit at the card\'s end.
+            Spacer(minLength: 0)
             if record.onChain != false {
+                // Icon only, like Rate and Remarks: on a phone the labels
+                // crowded the strip.
                 FavoriteToggle(model: fav, session: session, id: record.id, record: record) { note in
                     actionError = nil
                     actionNote = note
                 }
+                .labelStyle(.iconOnly)
             }
             if record.onChain == false {
                 Button {
@@ -619,13 +625,7 @@ struct PublishTextView: View {
                 Button("Discard", role: .destructive) { discardDraft(record) }
                     .controlSize(.small)
             } else {
-                Button {
-                    open(record)
-                } label: {
-                    Label("Read", systemImage: "book")
-                }
-                .controlSize(.small)
-                .disabled(busy)
+                // No Read button: tapping the card opens the same reader.
 
                 // Its own publisher may not rate a work — the parser
                 // discards such a carve after the fee is spent.
@@ -655,6 +655,7 @@ struct PublishTextView: View {
                     } label: {
                         Label("New edition", systemImage: "pencil")
                     }
+                    .labelStyle(.iconOnly)
                     .controlSize(.small)
                     .disabled(busy)
                 }
