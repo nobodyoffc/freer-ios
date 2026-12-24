@@ -91,6 +91,24 @@
 "%@ — %@ announcements" = "%@——%@ 条公告";
 "Button labels" = "按钮文字";
 "The names under the round buttons at the bottom of each screen. Turn them off once you know the icons." = "每个页面底部圆形按钮下的名称。熟悉图标后可以关闭。";
+"None — nobody reading this record will know where to get the app." = "无——阅读此记录的人不会知道从哪里获取应用。";
+"https://… where to download it" = "https://… 下载地址";
+"Uploading… the file goes to DISK before the message goes out" = "正在上传…文件会先存入 DISK，然后消息才发出";
+"The code itself is not carved. This is its digest, so whoever fetches it can check it is what was registered." = "代码本身不会上链。这是它的摘要值，获取代码的人可以据此核对是否与登记的一致。";
+"The spec itself is not carved. This is its digest, so a reader who fetches the document can check it is the one that was registered." = "规范本身不会上链。这是它的摘要值，获取文档的读者可以据此核对是否就是所登记的那份。";
+"Each is a transaction signed by %@ and paid in miner fees. With “Confirm before signing” on, each one is shown for approval before it is signed and broadcast; declining one skips it. Documents, code archives and works marked \"disk\" are carved onto DISK permanently, and archives are uploaded to their GitHub releases." = "每一项都是一笔由 %@ 签名并支付矿工费的交易。开启“签名前确认”时，每一项在签名和广播前都会显示供你批准；拒绝则跳过该项。标记为 \"disk\" 的文档、代码归档和作品会永久存入 DISK，归档会上传到对应的 GitHub 发布版本。";
+"Waiting for the server" = "正在等待服务器";
+"Couldn't reach the server" = "无法连接服务器";
+"Some servers couldn't be reached" = "部分服务器无法连接";
+"Can't reach the API server %@." = "无法连接 API 服务器 %@。";
+"The cash sync did not reach the chain." = "资金同步未能连上链。";
+"Can't reach %@" = "无法连接 %@";
+"The marked tiles can't load. Tap to choose servers." = "带标记的图标无法加载。点此选择服务器。";
+"unreachable" = "无法连接";
+"waiting for a top-up" = "等待充值";
+"Crypto tools" = "加密工具";
+"Select Text" = "选择文字";
+"Servers" = "服务器";
 
 /* ---- from the Mac app's table ---- */
 
@@ -387,6 +405,8 @@
 "%@ of %@ lookups failed, e.g. %@" = "%2$@ 次查询中有 %1$@ 次失败，例如 %3$@";
 "storing %@ on DISK" = "正在将 %@ 存入 DISK";
 "uploading %@ to GitHub" = "正在将 %@ 上传到 GitHub";
+"the live FID changed from %@ to %@, so nothing more is carved; switch back and carve again" = "当前 FID 已从 %@ 切换为 %@，因此不再上链；请切换回来后重新上链";
+"it is not on DISK, so the record names no DISK location" = "它不在 DISK 上，因此记录中不写 DISK 位置";
 
 /* ---- FCDomain/FCDomain/ReleaseSync/ReleaseScanner.swift ---- */
 "Reading protocol documents in %@…" = "正在读取 %@ 中的协议文档…";
@@ -396,6 +416,9 @@
 "code %@: %@" = "代码 %@：%@";
 "Listing the assets of %@ %@…" = "正在列出 %@ %@ 的资产文件…";
 "%@: cannot list release assets for its works: %@" = "%@：无法列出其作品的发布资产文件：%@";
+"%@: cannot list release assets, so its codes were skipped: %@" = "%@：无法列出发布资产文件，因此跳过了其代码：%@";
+"%@ release assets match \"%@\"" = "有 %@ 个发布资产文件匹配“%@”";
+"%@ on the release does not hold the tagged files; it is left as it is" = "发布中的 %@ 与该标签的文件不一致；保持原样，不作替换";
 "work %@: %@ release assets match \"%@\"" = "作品 %@：有 %@ 个发布资产文件匹配“%@”";
 "Downloading %@…" = "正在下载 %@…";
 "work %@: %@ cannot be read without tag %@ in the local clone" = "作品 %1$@：本地克隆中没有标签 %3$@，无法读取 %2$@";
@@ -589,6 +612,8 @@
 "Your home BASE %@ has no service record with an address on the chain." = "你的 home BASE %@ 在链上没有带地址的服务记录。";
 "The server at %@ does not hold the key your home BASE's record names." = "位于 %@ 的服务器不持有你的 home BASE 记录所指定的密钥。";
 "Your home BASE %@ is not answering, so this device stays on %@." = "你的 home BASE %@ 没有响应，因此这台设备继续使用 %@。";
+"the server at %@ answered with a key its service record does not name" = "位于 %@ 的服务器返回的密钥与其服务记录不符";
+"The server at %@ answered with a key its service record does not name (expected %@)" = "位于 %@ 的服务器返回的密钥与其服务记录不符（应为 %@）";
 "The server at %@ answered with a key its service record does not name. This Mac did not switch to it." = "位于 %@ 的服务器返回的密钥与其服务记录不符。这台设备没有切换过去。";
 "Your home BASE's service record names no dealer, so its key cannot be checked. This Mac did not switch to it." = "你的 home BASE 的服务记录没有指定掌柜，无法核对其密钥。这台设备没有切换过去。";
 "Your home BASE %@ did not pass a health check (%@), so this device stays on %@." = "你的 home BASE %@ 未通过健康检查（%@），因此这台设备继续使用 %@。";
@@ -922,6 +947,7 @@
 "Choose identity" = "选择身份";
 "Vault %@%@" = "密钥库 %@%@";
 "Switch vault" = "切换密钥库";
+"Last used" = "上次使用";
 "Locks this vault and goes back to the password screen, where another password opens another vault." = "锁定此密钥库并返回密码界面，输入另一个密码可打开另一个密钥库。";
 "Delete key" = "删除密钥";
 "Delete key and data" = "删除密钥和数据";
@@ -1137,8 +1163,11 @@
 "Couldn't save the draft: %@" = "无法保存草稿：%@";
 "Couldn't update: %@" = "无法更新：%@";
 "Couldn't publish: %@" = "无法发布：%@";
-"None — nobody reading this record will know where to get the app." = "无——阅读此记录的人不会知道从哪里获取应用。";
-"https://… where to download it" = "https://… 下载地址";
+"None — nobody reading this record will know where to get the app. Drop a build here to add it." = "无——阅读此记录的人不会知道从哪里获取应用。把构建文件拖到这里即可添加。";
+"https://… where to download it — optional once the build is on DISK" = "https://… 下载地址——构建文件已在 DISK 上时可不填";
+"Uploading the build to DISK…" = "正在将构建文件上传到 DISK…";
+"Uploading build %@ of %@ to DISK…" = "正在上传第 %1$@ 个构建文件（共 %2$@ 个）到 DISK…";
+"Drop to add a build" = "松开以添加构建文件";
 "digest of that file — what a reader checks it against" = "该文件的摘要值——供读者核对";
 "no digest — the link is unverifiable" = "没有摘要值——链接无法验证";
 "Add a build" = "添加构建版本";
@@ -1409,6 +1438,8 @@
 "No squares yet" = "还没有广场";
 
 /* ---- Views/Panes/Chat/ChatView.swift ---- */
+"Drop to share" = "拖放到此处即可分享";
+"%@: folders can't be shared" = "%@：无法分享文件夹";
 "Leave this %@?" = "离开此%@？";
 "Leave (broadcast a carve)" = "离开（广播上链）";
 "Leaving is a transaction: it costs a miner fee and is public on the chain. You are still in until it confirms. The transcript stays on this device." = "离开是一笔交易：需要矿工费，并在链上公开。确认之前你仍在其中。聊天记录保留在这台设备上。";
@@ -1736,7 +1767,11 @@
 "Dismissal broadcast — tx %@. They still hold every key they were given, so reset the team's key as well." = "移除已广播——交易 %@。对方仍持有此前获得的所有密钥，因此请同时重置团队密钥。";
 
 /* ---- Views/Panes/Chat/MessageComposerView.swift ---- */
-"Uploading… the file goes to DISK before the message goes out" = "正在上传…文件会先存入 DISK，然后消息才发出";
+"Uploading %@… the file goes to DISK before the message goes out" = "正在上传 %@…文件会先存入 DISK，然后消息才发出";
+"Voice note" = "语音消息";
+"%@ files" = "%@ 个文件";
+"%@ (%@ of %@)" = "%1$@（第 %2$@ 个，共 %3$@ 个）";
+"Not sent: the live FID changed from %@ to %@ before it went out. Switch back and send again." = "未发送：发出前当前 FID 已从 %@ 切换为 %@。请切换回来后重新发送。";
 "Generate a key" = "生成密钥";
 "Make a new key for this %@ and share it with the members. Messages sealed under an older key stay readable to whoever holds that one." = "为此%@生成新密钥并分享给成员。用旧密钥加密的消息，持有旧密钥的人仍可阅读。";
 "Insert an emoji" = "插入表情";
@@ -1849,7 +1884,6 @@
 "· unconfirmed" = "· 未确认";
 "· ignored" = "· 已忽略";
 "· answered" = "· 已答复";
-"A team" = "一个团队";
 "handed to you" = "转让给你";
 "Told by" = "通知者";
 "%lld member%@" = "%1$lld 位成员";
@@ -2021,7 +2055,8 @@
 "None — the registration does not say what it is written in." = "无——登记中没有说明它是用什么语言写的。";
 "Artefact DID" = "制品 DID";
 "digest of the code being registered" = "所登记代码的摘要值";
-"The code itself is not carved. This is its digest, so whoever fetches it can check it is what was registered." = "代码本身不会上链。这是它的摘要值，获取代码的人可以据此核对是否与登记的一致。";
+"The code itself is not carved. This is its digest, so whoever fetches it can check it is what was registered. Drop the archive here to take its digest; it goes to DISK when you publish." = "代码本身不会上链。这是它的摘要值，获取代码的人可以据此核对是否与登记的一致。把压缩包拖到这里即可取得摘要值；发布时它会上传到 DISK。";
+"Uploading the code to DISK…" = "正在将代码上传到 DISK…";
 "Where to get it" = "获取地址";
 "Nobody — the owner is the only contact for this implementation." = "无——所有者是此实现的唯一联系人。";
 "They are listed as serving this implementation. A waiter is not a co-owner — only you can carve against the record." = "他们被列为此实现的服务人员。服务员不是共同所有者——只有你能对这条记录上链。";
@@ -2431,6 +2466,8 @@
 "Couldn't open %@: %@" = "无法打开 %@：%@";
 "This identity has no pubkey, so the file key can't be sealed." = "此身份没有公钥，无法加密文件密钥。";
 "Encrypting…" = "正在加密…";
+"Uploading" = "正在上传";
+"Downloading" = "正在下载";
 "Uploading %@ of %@…" = "正在上传 %@ / %@…";
 "Backed up %@ — encrypted copy %@" = "已备份 %@——加密副本 %@";
 "Upload failed for %@: %@" = "%@ 上传失败：%@";
@@ -2507,6 +2544,7 @@
 "Hide this list?" = "隐藏此列表？";
 "You can bring it back from Settings." = "可在“设置”中重新打开。";
 "You can bring it back from Settings. The prikey backup stays until it's done." = "可在“设置”中重新打开。私钥备份会保留到完成为止。";
+"Show the getting-started list" = "显示新手入门列表";
 "This identity has no prikey, so there is nothing to seal a request with." = "此身份没有私钥，没有可用于加密请求的密钥。";
 "Get your first FCH" = "获得第一笔FCH";
 "Register a CID" = "注册CID";
@@ -2902,7 +2940,8 @@
 "The whole registration rides in one transaction — %lld bytes for everything on this form." = "整个登记放在一笔交易中——此表单上的所有内容共 %lld 字节。";
 "Document DID" = "文档 DID";
 "digest of the specification document" = "规范文档的摘要值";
-"The spec itself is not carved. This is its digest, so a reader who fetches the document can check it is the one that was registered." = "规范本身不会上链。这是它的摘要值，获取文档的读者可以据此核对是否就是所登记的那份。";
+"The spec itself is not carved. This is its digest, so a reader who fetches the document can check it is the one that was registered. Drop the document here to take its digest; it goes to DISK when you publish." = "规范本身不会上链。这是它的摘要值，获取文档的读者可以据此核对是否就是所登记的那份。把文档拖到这里即可取得摘要值；发布时它会上传到 DISK。";
+"Uploading the specification to DISK…" = "正在将规范文档上传到 DISK…";
 "Supersedes" = "取代";
 "id of the protocol record this replaces" = "被它取代的协议记录的 ID";
 "A published version is not editable in place: a new version is a new record that points back at the old one." = "已发布的版本不能原地修改：新版本是一条指回旧版本的新记录。";
@@ -3169,6 +3208,9 @@
 "%@ failed: %@" = "%@ 失败：%@";
 "Stop Run" = "停止运行";
 "Stop after this carve. What went out already stays." = "在这次上链后停止。已发出的保持不变。";
+"Uploading %@ to GitHub…" = "正在将 %@ 上传到 GitHub…";
+"Storing %@ on DISK" = "正在将 %@ 存入 DISK";
+"All DISK uploads · %@" = "全部 DISK 上传 · %@";
 "Stop here. Nothing more is carved; what went out already stays." = "就此停止。不再上链任何内容；已发出的保持不变。";
 "Leave this record out of the run. Records that link to it fail if it has no id yet." = "把此记录排除在本次运行之外。如果它尚无 ID，引用它的记录会失败。";
 
@@ -3179,7 +3221,10 @@
 "Scan again" = "重新扫描";
 "Stopping after this carve…" = "将在这次上链后停止…";
 "Carve %lld %@?" = "上链 %lld %@？";
-"Each is a transaction signed by %@ and paid in miner fees. With “Confirm before signing” on, each one is shown for approval before it is signed and broadcast; declining one skips it. Documents, code archives and works marked \"disk\" are carved onto DISK permanently, and archives are uploaded to their GitHub releases." = "每一项都是一笔由 %@ 签名并支付矿工费的交易。开启“签名前确认”时，每一项在签名和广播前都会显示供你批准；拒绝则跳过该项。标记为 \"disk\" 的文档、代码归档和作品会永久存入 DISK，归档会上传到对应的 GitHub 发布版本。";
+"Each is a transaction signed by %@ and paid in miner fees. With “Confirm before signing” on, each one is shown for approval before it is signed and broadcast; declining one skips it." = "每一项都是一笔由 %@ 签名并支付矿工费的交易。开启“签名前确认”时，每一项在签名和广播前都会显示供你批准；拒绝则跳过该项。";
+"“Carve only” is on: no file is put on DISK. Code archives not on their GitHub release yet are still uploaded there." = "“仅上链”已开启：不会把任何文件存入 DISK。尚未在 GitHub 发布版本中的代码归档仍会上传到那里。";
+"Documents, code archives, app files and works are carved onto DISK permanently, and archives are uploaded to their GitHub releases." = "文档、代码归档、应用文件和作品会永久存入 DISK，归档会上传到对应的 GitHub 发布版本。";
+"Files of %@ stay off DISK: private, or not known to be public." = "%@ 的文件不会存入 DISK：它们是私有的，或无法确认是公开的。";
 "Repos" = "仓库";
 "Add Folder…" = "添加文件夹…";
 "Folders are now kept for each FID. Before, one list served every FID: %@." = "现在每个 FID 各自保存文件夹列表。此前所有 FID 共用一个列表：%@。";
@@ -3188,6 +3233,9 @@
 "Add the folders of your local clones that %@ releases, such as Freeverse, FreerForMac, Freer, FreeverseExplorer." = "添加 %@ 所发布的本地克隆文件夹，例如 Freeverse、FreerForMac、Freer、FreeverseExplorer。";
 "%@ · %lld codes · %lld apps · %lld works · protocols in %@" = "%@ · %lld 项代码 · %lld 个应用 · %lld 件作品 · 协议位于 %@";
 "Signed by %@: switch to that FID to carve this repo." = "由 %@ 签名：请切换到该 FID 以上链此仓库。";
+"Private" = "私有";
+"A private repo: its files are never put on DISK, where anyone could fetch them." = "私有仓库：它的文件绝不会存入任何人都能获取的 DISK。";
+"Cannot tell whether %@ is private, so its files stay off DISK: %@" = "无法确认 %@ 是否为私有，因此它的文件不会存入 DISK：%@";
 "Release" = "发布版本";
 "Could not save the folder list: %@" = "无法保存文件夹列表：%@";
 "Cannot list releases: %@" = "无法列出发布版本：%@";
@@ -3202,6 +3250,12 @@
 "Carve %lld %@" = "上链 %lld %@";
 "Review each record before carving" = "上链前逐条审核记录";
 "Open the Publish or Update page for each record, with the fields that come from the repo locked. Edits to codes, apps and works are written back to freeverse-release.json." = "为每条记录打开“发布”或“更新”页面，来自仓库的字段已锁定。对代码、应用和作品的修改会写回 freeverse-release.json。";
+"Carve only: don’t put files on DISK" = "仅上链：不把文件存入 DISK";
+"Carve the records without storing their documents, archives, app files or works on DISK. Code archives not on their GitHub release yet are still uploaded there. Turns itself off after the run." = "只上链记录，不把文档、归档、应用文件或作品存入 DISK。尚未在 GitHub 发布版本中的代码归档仍会上传到那里。运行结束后自动关闭。";
+"“Carve only” is on" = "“仅上链”已开启";
+"the repo is private" = "该仓库是私有的";
+"it is not known whether the repo is private" = "无法确认该仓库是否为私有";
+"File %@ of %@" = "第 %@ 个文件，共 %@ 个";
 "Carved, not on chain yet. Scanned again each minute until a block takes them." = "已上链，尚未进入链上。每分钟重新扫描一次，直到被区块收录。";
 "%lld skipped files and warnings" = "%lld 个被跳过的文件和警告";
 "Protocol %@%@ %@ · %@…" = "协议 %@%@ %@ · %@…";
@@ -3226,6 +3280,7 @@
 "cannot check confirmations: %@" = "无法检查确认情况：%@";
 "wrote PID into %@" = "已将 PID 写入 %@";
 "wrote review edits into %@" = "已将审核修改写入 %@";
+"%@: %@ not put on DISK: %@" = "%@：%@ 未存入 DISK：%@";
 "Preparing the first record…" = "正在准备第一条记录…";
 "Starting" = "正在开始";
 "Record %@ of %@" = "第 %@ 条，共 %@ 条";
@@ -3259,8 +3314,6 @@
 "Remarks (%lld)" = "评论（%lld）";
 "Remarks…" = "评论…";
 "The remarks on this record, and replies to them" = "此记录的评论及回复";
-"Rate…" = "评分…";
-"Rating sent — tx %@. The average moves once a block confirms it." = "评价已发送——交易 %@。区块确认后平均分才会变化。";
 
 /* ---- Views/Panes/SecretEditorSheet.swift ---- */
 "Edit secret" = "编辑秘密";
@@ -3432,8 +3485,8 @@
 "Connected to" = "已连接到";
 "Nothing — the wallet is on the stub client" = "无——钱包正在使用占位客户端";
 "Follow my home BASE" = "使用链上 BASE";
-"Connect to the BASE your main FID's home names. Off pins this device to the server below." = "连接主 FID 在链上设置的 BASE。关闭后本设备固定使用下面的服务器。";
-"Used until your home is read, whenever it names no BASE, and whenever your BASE is down. Saved on this device only." = "在读取到链上设置之前、链上未设置 BASE 时，以及链上 BASE 不可用时使用。仅保存在本设备上。";
+"Connect to the BASE your main FID's home names. Off pins this device to the server below." = "连接主 FID 在链上设置的 BASE。关闭后这台设备固定使用下面的服务器。";
+"Used until your home is read, whenever it names no BASE, and whenever your BASE is down. Saved on this device only." = "在读取到链上设置之前、链上未设置 BASE 时，以及链上 BASE 不可用时使用。仅保存在这台设备上。";
 "The only server this device connects to. Saved on this device only." = "这台设备连接的唯一服务器。仅保存在这台设备上。";
 "BASE on this device" = "本机服务器设置";
 "your home BASE" = "链上 BASE";
@@ -3834,6 +3887,12 @@
 "Overview" = "概览";
 "Transactions" = "交易";
 "Chat" = "聊天";
+"Wallet" = "钱包";
+"Society" = "社交";
+"Personal" = "个人";
+"Finance" = "金融";
+"Construct" = "构建";
+"System" = "系统";
 "Proofs" = "凭据";
 "Tokens" = "通证";
 "Files" = "文件";
@@ -4011,6 +4070,7 @@
 "Build this same transaction from cash you pick, and review it again" = "用你挑选的钞票构建同一笔交易，并再次审核";
 "This spends cash from %@ of your own transaction(s) that haven't confirmed yet. It is valid and will normally confirm right behind them — but if one of those is ever dropped, this goes with it. The network carries at most %@ such links." = "这会花费来自你自己 %@ 笔尚未确认的交易的钞票。它是有效的，通常会紧随其后确认——但如果其中任何一笔被丢弃，这笔也会随之失效。网络最多接受 %@ 层这样的链接。";
 "Don't sign" = "不签名";
+"Don't send" = "不发送";
 "Nothing is signed or broadcast until you approve." = "在你批准之前，不会签名或广播任何内容。";
 "Approve & sign" = "批准并签名";
 
@@ -4042,47 +4102,10 @@
 "Open %@ — %@ messages that mention you" = "打开 %@——%@ 条提到你的消息";
 
 /* Announcements in teams and rooms */
-"Announcement" = "公告";
-"Announcements…" = "群公告…";
-"New announcement" = "新公告";
-"New announcement…" = "发布公告…";
-"Announcement history" = "历史公告";
-"No announcements yet" = "还没有公告";
-"Post to everyone" = "发给所有成员";
-"Posting…" = "正在发布…";
-"Every member is asked to open it and confirm. Once they have, it leaves their list and stays in the announcement history." = "每位成员都需要打开并确认。确认后，公告不再提醒，但仍可在历史公告中查看。";
-"You have read it: it leaves your list and stays in the announcement history" = "已阅读：不再提醒，仍可在历史公告中查看";
-"An announcement waiting for you to read and confirm it" = "有一条公告等待你阅读并确认";
-"%@ of %@" = "第 %@ 条，共 %@ 条";
-"%@ — an announcement to confirm" = "%@——有一条公告待确认";
-"%@ — %@ announcements to confirm" = "%@——有 %@ 条公告待确认";
 "Announcement in %@" = "%@ 的公告";
 "Open %@ to read and confirm %@ announcement(s)" = "打开 %@，阅读并确认 %@ 条公告";
 
 /* Todo pane */
-"Todo" = "待办";
-"Invitations, requests and agreements waiting for your answer." = "等待你答复的邀请、请求和协议。";
-"Nothing to do" = "没有待办事项";
-"%@ — 1 message" = "%@——1 条消息";
-"%@ — %@ messages" = "%@——%@ 条消息";
-"A room" = "一个房间";
-"%@ — invitation" = "%@——邀请";
-"%@ — being handed to you" = "%@——正在移交给你";
-"%@ changed its consensus" = "%@ 修改了共识";
-"%@ — members left; rotate the key" = "%@——有成员离开，请更换密钥";
-"%@ asks for a conversation's messages" = "%@ 请求一段对话的消息";
-"A group" = "一个群";
-"%@ — 1 announcement" = "%@——1 条公告";
-"%@ — %@ announcements" = "%@——%@ 条公告";
-"Message request" = "消息请求";
-"Room invitation" = "房间邀请";
-"Team invitation" = "团队邀请";
-"Team handover" = "团队移交";
-"Consensus change" = "共识变更";
-"Key rotation due" = "需要更换密钥";
-"History request" = "历史记录请求";
-"History not added" = "历史记录未添加";
-"Mentioned you" = "有人@我";
 
 /* FollowingTab.swift, Publish panes — Following */
 "Following" = "关注";
@@ -4146,17 +4169,6 @@
 "Forward failed" = "转发失败";
 "Forwarded to %lld chats" = "已转发到 %lld 个会话";
 
-/* Home tile status marks: whether the server behind a tile answered */
-"Waiting for the server" = "正在等待服务器";
-"Couldn't reach the server" = "无法连接服务器";
-"Some servers couldn't be reached" = "部分服务器无法连接";
-"Can't reach the API server %@." = "无法连接 API 服务器 %@。";
-"The cash sync did not reach the chain." = "资金同步未能连上链。";
-"Can't reach %@" = "无法连接 %@";
-"The marked tiles can't load. Tap to choose servers." = "带标记的图标无法加载。点此选择服务器。";
-"unreachable" = "无法连接";
-"waiting for a top-up" = "等待充值";
-
 /* Favorites (FAVORITES_SPEC.md) */
 "Favorites" = "收藏";
 "Favorite" = "已收藏";
@@ -4203,7 +4215,6 @@
 "Anyone who can hold this device to your finger or face can open this vault.\n\nOnly one vault on this device can use biometric unlock. Turning it on here turns it off for any other vault.\n\nIf you keep more than one vault, a vault with biometric unlock is no longer hidden: the password screen offers it for this vault.\n\nThe password is still needed after a restart, every 3 days, and for backing up keys." = "任何能把本设备放到你的手指或面前的人，都能打开这个保险库。\n\n本设备只能有一个保险库使用生物识别解锁。在这里开启，会关闭其他任何保险库的生物识别解锁。\n\n如果你有多个保险库，开启生物识别的那个将不再隐蔽：密码界面会为它提供生物识别。\n\n重启后、每满 3 天、备份私钥时，仍需输入密码。";
 "%@ is locked after too many tries. Lock this device and unlock it with its own password, then come back." = "%@因尝试次数过多已被锁定。请锁定本设备，再用设备自己的密码解锁，然后回来。";
 "%@ can't be used right now." = "%@暂时无法使用。";
-"%@ can't be used right now." = "%@暂时无法使用。";
 
 /* Construct Following tab (App / Service / Protocol / Code) */
 "apps" = "应用";
@@ -4220,8 +4231,6 @@
 "Sender" = "发件人";
 "Recent" = "最近";
 "Sort this list — on the chain tabs the index sorts it, on the others the rows kept here are sorted" = "排序此列表：链上标签页由索引排序，其他标签页对本机保存的条目排序";
-
-"Crypto tools" = "加密工具";
 "Open this contact" = "打开此联系人";
 "Add this FID to your contacts — save it locally, or carve it on chain" = "将此FID加入联系人：可仅保存在本机，或上链刻写";
 
@@ -4239,13 +4248,11 @@
 "↓ %lld new" = "↓ %lld 条新消息";
 "↓ %lld+ new" = "↓ %lld+ 条新消息";
 
-/* Chat: pick part of a message's text to copy */
-"Select Text" = "选择文字";
-
 /* Chat: translating a message on this device (MessageTranslations) */
 "Translate" = "翻译";
 "Hide Translation" = "隐藏翻译";
 "Translating…" = "翻译中…";
+"Downloading %@ for translation…" = "正在下载%@以供翻译…";
 "Translated from %@" = "译自%@";
 "This message is already in %@." = "这条消息已经是%@。";
 "This language can't be translated on this device." = "本设备无法翻译这种语言。";
@@ -4276,7 +4283,6 @@
 "%@ KB left" = "剩余 %@ KB";
 "Could not reach %@." = "无法连接 %@。";
 "%@ names no one to pay." = "%@ 没有指定收款方。";
-"Servers" = "服务器";
 "This device" = "本设备";
 "On chain (all your devices)" = "链上（你的所有设备）";
 "Balance not checked" = "未查询余额";
@@ -4297,12 +4303,52 @@
 "Download which file?" = "下载哪个文件？";
 "Fetching…" = "正在获取…";
 "Could not be fetched" = "无法获取";
+"Open in its own window" = "在单独的窗口中打开";
+"Open in its own window, downloading it if need be" = "在单独的窗口中打开（需要时先下载）";
 "This record has no file." = "此记录没有文件。";
 "This record has no body." = "此记录没有正文。";
 "The cover image was deleted by its publisher." = "封面图片已被发布者删除。";
 "The bytes hash to the carved document ID, so this is the right file. Open it to hand it to another app." = "字节与链上记录的文档 ID 相符，文件无误，只是这里无法显示。打开它，交给其他应用处理。";
 "Full screen" = "全屏";
 "Exit full screen" = "退出全屏";
+
+/* PublishDidField.swift */
+"Choose File…" = "选择文件…";
+"%@ is on this device. It is uploaded to DISK, unencrypted, when you publish; the file stays where it is." = "%@ 在这台设备上。发布时它会不加密地上传到 DISK；文件留在原处。";
+"%@ has changed since it was hashed, so it no longer matches. Drop it again to take its new digest." = "%@ 在计算摘要后被修改过，已不再匹配。请重新拖入以取得新的摘要值。";
+"Drop the file here, or choose it, to fill in its digest." = "把文件拖到这里或选择文件，即可填入它的摘要值。";
+"Not on this device: the chain gets the digest only, and nothing is uploaded." = "不在这台设备上：链上只记录摘要值，不会上传任何内容。";
+"%@ is a folder. Drop the file itself — an archive of the folder, for instance." = "%@ 是文件夹。请拖入文件本身——例如该文件夹的压缩包。";
+"Drop to take its digest" = "松开以取得摘要值";
+"Hashing %@…" = "正在计算 %@ 的摘要值…";
+"Couldn't hash %@: %@" = "无法计算 %1$@ 的摘要值：%2$@";
+
+/* PublishMediaSheets.swift, PublishTextSheets.swift — file drops */
+"%@ is not an image." = "%@ 不是图片。";
+"%@ is not an audio file." = "%@ 不是音频文件。";
+"%@ is not a video." = "%@ 不是视频。";
+"%@ is not plain text, Markdown, RTF, Word, OpenDocument or PDF." = "%@ 不是纯文本、Markdown、RTF、Word、OpenDocument 或 PDF。";
+
+/* Publish lists: card Read/View/Play and Rate */
+"Rate…" = "评分…";
+"This record carries metadata only — there is nothing to read." = "此记录只有元数据，没有可阅读的内容。";
+"This record carries metadata only — there are no bytes to fetch." = "此记录只有元数据，没有可获取的文件。";
+"Rating sent — tx %@. The average moves once a block confirms it." = "评分已发送——交易 %@。区块确认后平均分才会变动。";
+
+/* Download progress */
+"%@ left" = "剩余 %@";
+
+/* Settings → Updates */
+"Updates" = "更新";
+"Freer for Mac %@" = "Freer for Mac %@";
+"Check for Updates" = "检查更新";
+"You have the latest version (%@)." = "已是最新版本（%@）。";
+"Version %@ is out." = "新版本 %@ 已发布。";
+"Download and Open" = "下载并打开";
+"Download It Myself" = "自行下载";
+"%@ is in Downloads and open in Finder. Quit Freer, then drag Freer from that window into Applications and replace the old one." = "%@ 已存入“下载”并在访达中打开。请退出 Freer，然后把窗口中的 Freer 拖到“应用程序”中替换旧版本。";
+"Could not read Freer's record on the chain. Check the network and try again." = "无法读取链上的 Freer 记录，请检查网络后重试。";
+"Could not read Freer's record on the chain: %@" = "无法读取链上的 Freer 记录：%@";
 "Read the statement" = "阅读声明";
 
 /* ServerTopUpAsker, DockTopUpSheet (any server) */
@@ -4312,8 +4358,27 @@
 "Your prepaid balance at %@ is spent or nearly spent. It charges for every call this app makes there: chain queries and payments (BASE), messages (DOCK), files (DISK). Once the balance and its credit are gone, it refuses them all." = "你在 %@ 的预付余额已用完或即将用完。本应用在那里的每次调用都要付费：链上查询和支付（BASE）、消息（DOCK）、文件（DISK）。余额和信用额度用完后，它会全部拒绝。";
 "Sent. The server credits it once a block confirms the payment." = "已发送。付款经区块确认后，服务器才会入账。";
 
-"Resend" = "重发";
+/* ---- OutcomeCenter.swift and results routed to it ---- */
+"Click to copy the txid" = "点击复制交易 ID";
+"Sent %@ FCH to %@ — tx %@." = "已向 %2$@ 发送 %1$@ FCH——交易 %3$@。";
+"Send failed: %@" = "发送失败：%@";
+"Transaction sent — tx %@." = "交易已发送——交易 %@。";
+"Transaction failed: %@" = "交易失败：%@";
+"%@ — tx %@." = "%@——交易 %@。";
+"Contact carved" = "联系人已上链";
+"Contact delete broadcast" = "联系人删除已广播";
+"Secret carved" = "秘密已上链";
+"Secret delete broadcast" = "秘密删除已广播";
+"Cmail delete broadcast" = "Cmail 删除已广播";
+"Cmail restore broadcast" = "Cmail 恢复已广播";
+"Message not sent: %@" = "消息未发送：%@";
+"Edit not sent: %@" = "修改未发送：%@";
+"Couldn't withdraw: %@" = "无法撤回：%@";
+"Voice note not sent: %@" = "语音消息未发送：%@";
+"Not shared: %@" = "未分享：%@";
 
+"Resend" = "重发";
+"Not sent. Click to resend, edit or delete it." = "未发送。点击可重发、编辑或删除。";
 "Delete for Me…" = "仅为我删除…";
 "Delete this message from this device?" = "从本机删除这条消息？";
 "Others still see it. To remove it for them, use Withdraw (within 10 minutes of sending)." = "对方仍能看到。要让对方也删除，请在发送后 10 分钟内使用“撤回”。";
