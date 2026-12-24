@@ -113,7 +113,10 @@ struct HomeView: View {
                     // of the screen: past that it scrolls on its own, and
                     // the grid keeps room for its rows.
                     ScrollView {
-                        GettingStartedCard(session: session)
+                        // The stack is there even when the card is not, so
+                        // a card that goes away reports a height of zero
+                        // instead of leaving its gap.
+                        VStack(spacing: 0) { GettingStartedCard(session: session) }
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
                                 checklistHeight = $0
                             }
@@ -389,6 +392,14 @@ struct HomeView: View {
                     appState.openBackupPrikey()
                 } label: {
                     Label("Back up prikey…", systemImage: "key.viewfinder")
+                }
+                // Only there while an unfinished list is put away.
+                if appState.canUnhideOnboarding {
+                    Button {
+                        appState.setOnboardingHidden(false)
+                    } label: {
+                        Label("Getting started", systemImage: "flag.checkered")
+                    }
                 }
             }
             Section {

@@ -156,6 +156,8 @@ final class WalkthroughTests: XCTestCase {
             second.tap()
             second.typeText("walkthrough-vault-1")
             app.buttons["Create"].tap()
+            // A new vault comes with its first identity, and opens it.
+            if chooserOrHome() == .home { return }
         }
         XCTAssertTrue(app.staticTexts["Choose identity"].waitForExistence(timeout: 30), "the identity chooser")
         snap("choose-identity")
@@ -268,6 +270,57 @@ final class WalkthroughTests: XCTestCase {
         app.buttons["Identity — switch the live FID"].tap()
         sleep(1)
         snap("person-menu")
+    }
+
+    /// The getting-started list can be put away: an open backup stays, a
+    /// backed-up list goes altogether, and the settings menu brings it back.
+    func testHideGettingStarted() {
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        reachHome()
+        let title = app.staticTexts["Getting started"].firstMatch
+        let fch = app.staticTexts["Get your first FCH"].firstMatch
+        let hide = app.buttons["Hide"].firstMatch
+        let pinned = app.otherElements["home.pinned"].firstMatch
+        func bringBack() {
+            app.buttons["Settings"].firstMatch.tap()
+            let row = app.buttons["Getting started"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "the way back, in the settings menu")
+            snap("hide-settings-menu")
+            row.tap()
+            XCTAssertTrue(hide.waitForExistence(timeout: 5), "the whole list again")
+        }
+        func putAway() {
+            hide.tap()
+            let confirm = app.alerts.buttons["Hide"].firstMatch
+            XCTAssertTrue(confirm.waitForExistence(timeout: 5), "the question before hiding")
+            snap("hide-alert")
+            confirm.tap()
+            XCTAssertTrue(hide.waitForNonExistence(timeout: 5), "hidden")
+            sleep(1)
+        }
+        // A rerun may find it put away last time.
+        if !hide.waitForExistence(timeout: 5) { bringBack() }
+        let fullHeight = pinned.frame.height
+        snap("hide-full")
+        putAway()
+
+        let backup = app.buttons["Back up now"].firstMatch
+        if backup.exists {
+            XCTAssertTrue(title.exists, "the backup step stays")
+            XCTAssertFalse(fch.exists, "the other steps do not")
+            snap("hide-backup-only")
+            backup.tap()
+            let done = app.buttons["I have my copy"].firstMatch
+            for _ in 0..<4 where !(done.waitForExistence(timeout: 2) && done.isHittable) { app.swipeUp() }
+            done.tap()
+        }
+        XCTAssertTrue(title.waitForNonExistence(timeout: 8), "nothing left to show")
+        sleep(1)
+        snap("hide-gone")
+        XCTAssertLessThan(pinned.frame.height, fullHeight - 60, "no gap where the card was")
+        bringBack()
+        snap("hide-back")
     }
 
     /// A pane's bottom bar and a sheet's: opens a few panes, and from
