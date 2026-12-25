@@ -194,7 +194,7 @@ struct MessageComposerView: View {
             if let call {
                 if call.choices.count == 1, let only = call.choices.first {
                     Button(action: only.action) {
-                        Label(call.title, systemImage: "phone")
+                        Label(call.title, systemImage: call.icon)
                     }
                     .disabled(call.disabled)
                 } else {
@@ -203,7 +203,7 @@ struct MessageComposerView: View {
                             Button(choice.title, action: choice.action)
                         }
                     } label: {
-                        Label(call.title, systemImage: "phone")
+                        Label(call.title, systemImage: call.icon)
                     }
                     .disabled(call.disabled)
                 }
@@ -245,7 +245,7 @@ struct MessageComposerView: View {
 
             if let call {
                 if call.choices.count == 1, let only = call.choices.first {
-                    Button(action: only.action) { Image(systemName: "phone") }
+                    Button(action: only.action) { Image(systemName: call.icon) }
                         .buttonStyle(.borderless)
                         .opacity(call.dimmed ? 0.4 : 1)
                         .help(call.help)
@@ -256,7 +256,7 @@ struct MessageComposerView: View {
                             Button(choice.title, action: choice.action)
                         }
                     } label: {
-                        Image(systemName: "phone")
+                        Image(systemName: call.icon)
                     }
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)
@@ -343,7 +343,7 @@ private struct CopyableComposerError: View {
     }
 }
 
-/// The phone in the composer, described rather than drawn, so that it can
+/// The phone in the composer (in a Square, the game button), described rather than drawn, so that it can
 /// be an icon beside the text field or a row in the phone's More menu.
 struct ComposerCall {
     struct Choice: Identifiable {
@@ -357,6 +357,7 @@ struct ComposerCall {
     /// One choice is pressed directly; more are offered as a menu.
     let choices: [Choice]
     let help: String
+    var icon = "phone"
     /// Shown faded but still pressable: see `ChatView.composerCall(for:)`.
     var dimmed = false
     var disabled = false

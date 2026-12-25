@@ -136,6 +136,8 @@ Team and room announcements were also made here first and carried to the Mac
 The Publish panes' Following tab (`73e14e9`, with Following as the opening tab)
 was also taken: its tabs are `ChoiceChips` here and its Refresh is in the bottom
 bar; its unread counts are on the Text, Image and Video tiles (`HomeBadges`).
+Square games (GAME_SPEC.md in the Mac repo): `Views/Panes/Chat/GameViews.swift` is the
+same file in both apps, with the differences under `#if os(macOS)`; copy it whole.
 Deliberately not taken: larger controls (`d9338b7`).
 
 ## Build and check
