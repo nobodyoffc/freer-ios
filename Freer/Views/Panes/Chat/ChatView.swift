@@ -98,6 +98,7 @@ struct ChatView: View {
     /// Bumped to give the composer the keyboard back, as the mention list closes.
     @State private var composerFocus = 0
     @State private var confirmWithdraw: ImMessage?
+    @State private var confirmMarkAllRead = false
     @State private var confirmDeleteForMe: ImMessage?
     /// Messages being picked to forward, in the order picked; see ``Picking``.
     @State private var picking: Picking?
@@ -893,6 +894,9 @@ struct ChatView: View {
     @ViewBuilder
     private var tabMenu: some View {
         Menu {
+            Button("Mark all read") { confirmMarkAllRead = true }
+                .disabled(!hasUnreadHere)
+            if mode == .p2p || mode == .team { Divider() }
             switch mode {
             case .p2p:
                 Button("Message requests…") { showRequests = true }
@@ -908,15 +912,33 @@ struct ChatView: View {
                 Divider()
                 Button("Servants' teams…") { showServantTeams = true }
             case .room, .square:
-                // The per-flavour membership actions land with the rest
-                // of the group menus; until then there is nothing here
-                // that would be true.
-                Text("Nothing here yet")
+                EmptyView()
             }
         } label: {
             Label("More", systemImage: "ellipsis")
         }
         .fixedSize()
+        .confirmationDialog(
+            "Mark all conversations here as read?",
+            isPresented: $confirmMarkAllRead,
+            titleVisibility: .visible
+        ) {
+            Button("Mark all read") { markAllRead() }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    /// Anything on this tab for "Mark all read" to clear. An `@` of
+    /// ourselves is news without raising the count.
+    private var hasUnreadHere: Bool {
+        (threads[mode] ?? []).contains { ($0.unreadCount ?? 0) > 0 }
+            || mentions.contains { $0.conversation.type == mode }
+    }
+
+    private func markAllRead() {
+        let nowRead = session.markAllRead(type: mode, myCid: names.cid(of: session.liveFid))
+        reload()
+        acknowledgeRead(nowRead)
     }
 
     /// Held messages have to be visible somewhere or holding them would
@@ -2074,8 +2096,8 @@ struct ChatView: View {
 
     /// Tell the senders we read their messages.
     ///
-    /// Opening a thread is the only moment a `read` status can be
-    /// honestly reported, and without this the sender never advances past
+    /// Opening a thread, or marking a whole list read, is when a `read`
+    /// status is reported, and without this the sender never advances past
     /// `delivered`. Fire-and-forget on purpose: a receipt that cannot be
     /// sent is a status the sender does not see, not an error for the
     /// reader to deal with, so nothing here touches `loadError`.
