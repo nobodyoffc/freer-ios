@@ -45,6 +45,8 @@ struct MessageComposerView: View {
     /// A voice call (1:1) or the meeting choices (Room, Team), just left of
     /// the microphone; nil where neither applies.
     var call: ComposerCall? = nil
+    /// The games of a Square or Room, which a Room has beside its phone.
+    var games: ComposerCall? = nil
     /// Changed by the pane to give the text field the keyboard back —
     /// after the mention list, which took it, has closed.
     var focusRequest: Int = 0
@@ -191,7 +193,7 @@ struct MessageComposerView: View {
             }
             .disabled(!enabled || attaching)
 
-            if let call {
+            ForEach([call, games].compactMap { $0 }) { call in
                 if call.choices.count == 1, let only = call.choices.first {
                     Button(action: only.action) {
                         Label(call.title, systemImage: call.icon)
@@ -243,7 +245,7 @@ struct MessageComposerView: View {
             .disabled(!enabled || attaching)
             .help("Share a file — it is encrypted, uploaded to DISK, and the message carries the key")
 
-            if let call {
+            ForEach([call, games].compactMap { $0 }) { call in
                 if call.choices.count == 1, let only = call.choices.first {
                     Button(action: only.action) { Image(systemName: call.icon) }
                         .buttonStyle(.borderless)
@@ -345,7 +347,7 @@ private struct CopyableComposerError: View {
 
 /// The phone in the composer (in a Square, the game button), described rather than drawn, so that it can
 /// be an icon beside the text field or a row in the phone's More menu.
-struct ComposerCall {
+struct ComposerCall: Identifiable {
     struct Choice: Identifiable {
         let id = UUID()
         let title: String
@@ -354,6 +356,7 @@ struct ComposerCall {
 
     /// What the More menu calls it: "Voice call" or "Voice meeting".
     let title: String
+    var id: String { title }
     /// One choice is pressed directly; more are offered as a menu.
     let choices: [Choice]
     let help: String

@@ -103,12 +103,12 @@ struct ChatView: View {
     @State private var picking: Picking?
     /// The messages the Forward sheet is open for.
     @State private var forwarding: Forwarding?
-    /// The Square game whose window is open.
+    /// The game whose window is open.
     @State private var openGame: GameRef?
-    /// The Square whose games page is open.
+    /// The chat whose games page is open.
     @State private var gamesIn: Conversation?
-    /// Games that wait for us to move, for the Squares list.
-    @State private var myMoves: [(square: Conversation, game: SquareGames.Game)] = []
+    /// Games that wait for us to move, for the Squares and Rooms lists.
+    @State private var myMoves: [(chat: Conversation, game: SquareGames.Game)] = []
     @State private var showNewChat = false
     @State private var showDetails = false
     @State private var showRequests = false
@@ -372,7 +372,7 @@ struct ChatView: View {
             if !mentionsHere.isEmpty {
                 mentionsBanner
             }
-            if mode == .square, !myMoves.isEmpty {
+            if !myMovesHere.isEmpty {
                 myMovesBanner
             }
             if !historyRequestsHere.isEmpty || !historyFailuresHere.isEmpty {
@@ -446,7 +446,7 @@ struct ChatView: View {
         .onDisappear {
             appState.setChatOpen(false)
             appState.setPriorityDock(nil)
-            session.gameBoard.activeSquareId = nil
+            session.gameBoard.activeChat = nil
             // The microphone does not keep running behind a pane that
             // is not on screen, and an unsent recording is not a draft.
             recorder.cancel()
@@ -476,7 +476,7 @@ struct ChatView: View {
             // Back on the list: the next opening finds its own new part.
             if !reading {
                 newMark = nil
-                session.gameBoard.activeSquareId = nil
+                session.gameBoard.activeChat = nil
             }
             if reading { openSelected() }
         }
@@ -1236,21 +1236,25 @@ struct ChatView: View {
         mentions.filter { $0.conversation.type == mode }
     }
 
-    /// One row for each game that waits for us to move.
+    private var myMovesHere: [(chat: Conversation, game: SquareGames.Game)] {
+        myMoves.filter { $0.chat.type == mode }
+    }
+
+    /// One row for each game of this page that waits for us to move.
     private var myMovesBanner: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(myMoves, id: \.game.id) { due in
+            ForEach(myMovesHere, id: \.game.id) { due in
                 let black = GameText.name(due.game.black, me: session.liveFid, names: names)
                 let white = GameText.name(due.game.white, me: session.liveFid, names: names)
                 Button {
-                    selection[mode] = due.square.id
+                    selection[mode] = due.chat.id
                     phoneReading = true
-                    openGame = GameRef(squareId: due.square.targetId, gameId: due.game.id)
+                    openGame = GameRef(chat: GameChat(due.chat.type, due.chat.targetId), gameId: due.game.id)
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "checkerboard.rectangle")
                             .foregroundStyle(style.tint)
-                        Text("Your move: \(black) vs \(white), in \(ChatFormat.title(of: due.square))")
+                        Text("Your move: \(black) vs \(white), in \(ChatFormat.title(of: due.chat))")
                             .multilineTextAlignment(.leading)
                         Spacer()
                         Image(systemName: "chevron.right")
@@ -1268,13 +1272,13 @@ struct ChatView: View {
         }
     }
 
-    /// Challenge the open Square to a game.
+    /// Challenge the open chat to a game.
     private func startGame(_ clock: GameContent.Clock, in conversation: Conversation) {
         sendError = nil
         do {
             try session.sendGame(
                 GameContent.challenge(GameContent.newGameId(challenger: session.liveFid), clock: clock),
-                in: conversation.targetId
+                in: GameChat(conversation.type, conversation.targetId)
             )
         } catch {
             sendError = String(describing: error)
@@ -1656,6 +1660,7 @@ struct ChatView: View {
                     onCancelRecording: { recorder.cancel() },
                     onGenerateKey: { generateKey(for: conversation) },
                     call: composerCall(for: conversation),
+                    games: composerGames(for: conversation),
                     focusRequest: composerFocus
                 )
                 // An `@` just typed in a group opens the list of whom it
@@ -1935,16 +1940,20 @@ struct ChatView: View {
                 help: String(localized: "Start a voice meeting"),
                 disabled: busy
             )
-        case .square where session.canTalk(in: conversation.targetId):
-            return ComposerCall(
-                title: String(localized: "Games"),
-                choices: [.init(title: String(localized: "Games")) { gamesIn = conversation }],
-                help: String(localized: "Games"),
-                icon: "checkerboard.rectangle"
-            )
         default:
             return nil
         }
+    }
+
+    /// The games button in the composer of a Square or a Room.
+    private func composerGames(for conversation: Conversation) -> ComposerCall? {
+        guard let chat = conversation.gameChat, session.canTalk(in: chat) else { return nil }
+        return ComposerCall(
+            title: String(localized: "Games"),
+            choices: [.init(title: String(localized: "Games")) { gamesIn = conversation }],
+            help: String(localized: "Games"),
+            icon: "checkerboard.rectangle"
+        )
     }
 
     /// Start a meeting in a Room or Team: everyone in it, or only `invitees`.
@@ -2014,8 +2023,8 @@ struct ChatView: View {
     }
 
     private func openSelected() {
-        // A Square on screen needs no telling that it is our turn there.
-        session.gameBoard.activeSquareId = mode == .square && transcriptOnScreen ? selected?.targetId : nil
+        // A chat on screen needs no telling that it is our turn there.
+        session.gameBoard.activeChat = !transcriptOnScreen ? nil : selected?.gameChat
         guard let id = selection[mode] else {
             page = .init(messages: [], olderCursor: nil)
             newMark = nil
@@ -2033,6 +2042,7 @@ struct ChatView: View {
             if mode == .team || mode == .room,
                let targetId = try session.conversations.get(id: id)?.targetId {
                 try session.chat.openSealed(forEntity: targetId, as: session.liveFid)
+                if mode == .room { session.retryHeldGames(inRoom: targetId) }
             }
             page = withInFlight(try session.chat.page(id), of: id)
             // Everyone who has spoken in this thread. A transcript is a
@@ -2975,7 +2985,7 @@ struct ChatView: View {
             }
             _ = try session.messages.deleteConversation(conversation.id)
             _ = try session.conversations.remove(id: conversation.id)
-            if conversation.type == .square { try? session.gameBoard.forget(conversation.targetId) }
+            session.forgetGames(of: conversation)
             if selection[mode] == conversation.id { selection[mode] = nil }
             drafts[conversation.id] = nil
             reload()
@@ -2994,7 +3004,7 @@ struct ChatView: View {
         do {
             _ = try session.messages.deleteConversation(conversation.id)
             _ = try session.conversations.remove(id: conversation.id)
-            if conversation.type == .square { try? session.gameBoard.forget(conversation.targetId) }
+            session.forgetGames(of: conversation)
             selection[mode] = nil
             reload()
             openSelected()
