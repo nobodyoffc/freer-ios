@@ -22,9 +22,11 @@ struct TransactionsView: View {
     @State private var loadedCacheKey: String?
     @State private var openedTx: TxDetailSheet.Target?
     @State private var nextCursor: [String]?
+    /// `rows` is the whole feed, down to its last page.
+    @State private var reachedEnd = false
     @State private var kind: WalletService.ActivityKind = .all
 
-    private var groups: [TxGroup] { TxGroup.group(rows) }
+    private var groups: [TxGroup] { TxGroup.group(rows, complete: reachedEnd) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -70,6 +72,7 @@ struct TransactionsView: View {
             // cache (so the user sees the previous fetch instantly),
             // and kick a fresh fetch in the background.
             rows = []
+            reachedEnd = false
             nextCursor = nil
             lastFetchedAt = nil
             loadError = nil
@@ -97,6 +100,7 @@ struct TransactionsView: View {
                 forFid: session.liveFid, kind: kind
             ) {
                 rows = cached.cashes
+                reachedEnd = cached.cashes.count < WalletService.activityPageSize
                 lastFetchedAt = cached.fetchedAt
             }
         } catch {
@@ -361,6 +365,7 @@ struct TransactionsView: View {
             // tab's fetch.
             guard activeKind == self.kind else { return }
             self.rows = page.cashes
+            self.reachedEnd = page.cashes.count < WalletService.activityPageSize
             self.nextCursor = page.next
             self.lastFetchedAt = Date()
         } catch {
@@ -387,6 +392,7 @@ struct TransactionsView: View {
             for cash in page.cashes where seen.insert(cash.compositeKey).inserted {
                 rows.append(cash)
             }
+            reachedEnd = page.cashes.count < WalletService.activityPageSize
             nextCursor = page.next
         } catch {
             guard activeKind == self.kind else { return }
