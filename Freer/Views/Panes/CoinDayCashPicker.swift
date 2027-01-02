@@ -82,7 +82,8 @@ struct CoinDayCashPicker: View {
             CashPickerSheet(
                 cashes: spendable,
                 alreadyPicked: Set(picked.map(Self.key)),
-                bestHeight: bestHeight
+                bestHeight: bestHeight,
+                byCoinDays: true
             ) { chosen in
                 picked.append(contentsOf: chosen)
                 showPicker = false

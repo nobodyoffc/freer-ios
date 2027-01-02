@@ -138,6 +138,8 @@ was also taken: its tabs are `ChoiceChips` here and its Refresh is in the bottom
 bar; its unread counts are on the Text, Image and Video tiles (`HomeBadges`).
 Square games (GAME_SPEC.md in the Mac repo): `Views/Panes/Chat/GameViews.swift` is the
 same file in both apps, with the differences under `#if os(macOS)`; copy it whole.
+The TX detail sheet and the cash chooser's sort direction (`bc5524f`) were also taken:
+`TxDetailSheet.swift` is a `NavigationStack` here, and the chooser uses `SortChips`.
 Deliberately not taken: larger controls (`d9338b7`).
 
 ## Build and check

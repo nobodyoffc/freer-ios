@@ -21,14 +21,41 @@ struct CashPickerSheet: View {
     let onCancel: () -> Void
 
     @State private var selection: Set<String> = []
-    @State private var sortByValue = true
+    @State private var sort: SortField
+    /// Smallest first, for spending as little as possible — few
+    /// CoinDays above all, which the default order puts at the bottom.
+    @State private var ascending = false
+
+    /// - parameter byCoinDays: open sorted by CoinDays, for an op that
+    ///   spends cash for them rather than for its value.
+    init(
+        cashes: [Cash], alreadyPicked: Set<String>, bestHeight: Int64, byCoinDays: Bool = false,
+        onDone: @escaping ([Cash]) -> Void, onCancel: @escaping () -> Void
+    ) {
+        self.cashes = cashes
+        self.alreadyPicked = alreadyPicked
+        self.bestHeight = bestHeight
+        self.onDone = onDone
+        self.onCancel = onCancel
+        _sort = State(initialValue: byCoinDays ? .cd : .value)
+    }
+
+    private enum SortField: String, CaseIterable {
+        case value = "Amount"
+        case cd = "CoinDays"
+    }
 
     private func key(_ cash: Cash) -> String { "\(cash.birthTxId):\(cash.birthIndex)" }
 
     private var available: [Cash] {
         cashes
             .filter { !alreadyPicked.contains(key($0)) }
-            .sorted { sortByValue ? $0.value > $1.value : ($0.cd ?? 0) > ($1.cd ?? 0) }
+            .sorted { a, b in
+                let lhs = sort == .value ? a.value : a.cd ?? 0
+                let rhs = sort == .value ? b.value : b.cd ?? 0
+                if lhs == rhs { return key(a) < key(b) }   // stable tiebreak
+                return ascending ? lhs < rhs : lhs > rhs
+            }
     }
 
     private var chosen: [Cash] { available.filter { selection.contains(key($0)) } }
@@ -41,12 +68,6 @@ struct CashPickerSheet: View {
                 Image(systemName: "banknote").font(.title2)
                 Text("Choose cash to spend").font(.title3).bold()
                 Spacer()
-                Picker("", selection: $sortByValue) {
-                    Text("Amount").tag(true)
-                    Text("CoinDays").tag(false)
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 180)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -69,6 +90,13 @@ struct CashPickerSheet: View {
             }
 
             Divider()
+
+            SortChips(field: Binding(get: { sort }, set: { sort = $0 ?? .value }), ascending: $ascending,
+                      fields: SortField.allCases,
+                      label: { Bundle.main.localizedString(forKey: $0.rawValue, value: nil, table: nil) },
+                      defaultLabel: nil)
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
 
             HStack {
                 Text("\(chosen.count) selected · \(coins(chosenValue)) F · \(chosenCd) CD")

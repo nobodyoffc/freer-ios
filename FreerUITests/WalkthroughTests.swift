@@ -461,6 +461,91 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(app.buttons["Lock vault"].waitForExistence(timeout: 10), "home, and the app still answers")
     }
 
+    /// A transaction's details, a cash in it, the transaction behind that
+    /// one, and the order of the cash chooser. A walkthrough identity has
+    /// no transactions, so this watches one that does: pass
+    /// `TEST_RUNNER_WATCH_FID=F…`, an FID with a few on the chain.
+    func testTransactionDetails() throws {
+        guard let fid = ProcessInfo.processInfo.environment["WATCH_FID"], !fid.isEmpty else {
+            throw XCTSkip("set TEST_RUNNER_WATCH_FID to run")
+        }
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        reachHome()
+        func back() {
+            app.buttons.matching(identifier: "Back").allElementsBoundByIndex.last?.tap()
+            sleep(1)
+        }
+        let person = app.buttons["Identity — switch the live FID"]
+        person.tap()
+        sleep(1)
+        app.swipeUp()
+        sleep(1)
+        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", String(fid.suffix(8)))).firstMatch
+        if !entry.exists {
+            let watched = app.staticTexts["My Watched FIDs"]
+            XCTAssertTrue(watched.waitForExistence(timeout: 5), "the Watched section")
+            let y = watched.frame.midY
+            let add = app.buttons.matching(identifier: "plus.circle").allElementsBoundByIndex
+                .first { abs($0.frame.midY - y) < 14 }
+            try XCTUnwrap(add, "the + of Watched").tap()
+            let field = app.textFields["F… or CID"]
+            XCTAssertTrue(field.waitForExistence(timeout: 10), "the watched-FID form")
+            field.tap()
+            field.typeText(fid)
+            snap("watch-form")
+            app.buttons.matching(identifier: "Add").allElementsBoundByIndex.last?.tap()
+            sleep(3)
+            person.tap()
+            sleep(1)
+            app.swipeUp()
+            sleep(1)
+        }
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), "the watched FID in the menu")
+        entry.tap()
+        sleep(3)
+
+        let tile = app.buttons["TX"].firstMatch
+        reveal(tile)
+        tile.tap()
+        // A row is found by its chevron: its avatar and ids have taps of their own.
+        let row = app.images.matching(NSPredicate(format: "label == 'Forward'")).matching(identifier: "tx.row")
+        XCTAssertTrue(row.firstMatch.waitForExistence(timeout: 30), "a transaction")
+        snap("tx-list")
+        row.firstMatch.tap()
+        let cashes = app.images.matching(NSPredicate(format: "label == 'Forward'")).matching(identifier: "tx.cash")
+        XCTAssertTrue(cashes.firstMatch.waitForExistence(timeout: 20), "its inputs and outputs")
+        snap("tx-detail")
+        for _ in 0..<6 where !cashes.firstMatch.isHittable { app.swipeUp() }
+        cashes.firstMatch.tap()
+        let open = app.buttons["Open transaction"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 20), "the cash's transactions")
+        sleep(2)
+        snap("tx-cash")
+        open.tap()
+        XCTAssertTrue(cashes.firstMatch.waitForExistence(timeout: 20), "the transaction behind the cash")
+        sleep(2)
+        snap("tx-behind")
+        back()
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "Back goes one page")
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(row.firstMatch.waitForExistence(timeout: 5), "Close leaves the sheet")
+
+        app.buttons["New transaction"].firstMatch.tap()
+        let choose = app.buttons["Choose cash…"].firstMatch
+        XCTAssertTrue(choose.waitForExistence(timeout: 10), "the composer")
+        for _ in 0..<20 where !choose.isEnabled { sleep(1) }
+        choose.tap()
+        XCTAssertTrue(app.buttons["Amount ↓"].waitForExistence(timeout: 5), "opens largest first")
+        snap("chooser-amount")
+        app.buttons["CoinDays"].tap()
+        XCTAssertTrue(app.buttons["CoinDays ↓"].waitForExistence(timeout: 5))
+        app.buttons["CoinDays ↓"].tap()
+        XCTAssertTrue(app.buttons["CoinDays ↑"].waitForExistence(timeout: 5), "tap again: fewest first")
+        sleep(1)
+        snap("chooser-cd-ascending")
+    }
+
     /// The same app in Simplified Chinese: the unlock screen, the home
     /// grid and a few panes, to see that the translation is found and fits.
     ///

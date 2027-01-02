@@ -20,7 +20,7 @@ struct TransactionsView: View {
     @State private var loadError: String?
     @State private var lastFetchedAt: Date?
     @State private var loadedCacheKey: String?
-    @State private var expanded: Set<String> = []
+    @State private var openedTx: TxDetailSheet.Target?
     @State private var nextCursor: [String]?
     @State private var kind: WalletService.ActivityKind = .all
 
@@ -62,6 +62,9 @@ struct TransactionsView: View {
             loadCacheIfNeeded()
             Task { await refresh() }
         }
+        .sheet(item: $openedTx) { target in
+            TxDetailSheet(session: session, target: target) { openedTx = nil }
+        }
         .onChange(of: kind) { _, _ in
             // Reset the in-memory page state, reload the new tab's
             // cache (so the user sees the previous fetch instantly),
@@ -69,7 +72,6 @@ struct TransactionsView: View {
             rows = []
             nextCursor = nil
             lastFetchedAt = nil
-            expanded = []
             loadError = nil
             loadedCacheKey = nil
             loadCacheIfNeeded()
@@ -138,12 +140,8 @@ struct TransactionsView: View {
                         .padding(.vertical, 10)
                         .padding(.horizontal, 16)
                         .contentShape(Rectangle())
-                        .onTapGesture { toggleExpanded(group.txid) }
-                    if expanded.contains(group.txid) {
-                        groupDetail(group)
-                            .padding(.bottom, 10)
-                            .padding(.horizontal, 16)
-                    }
+                        .onTapGesture { openedTx = .init(txid: group.txid, group: group) }
+                        .accessibilityIdentifier("tx.row")
                     Divider()
                 }
                 if nextCursor != nil { loadMoreFooter }
@@ -164,6 +162,9 @@ struct TransactionsView: View {
                     cashRow(cash)
                         .padding(.vertical, 10)
                         .padding(.horizontal, 16)
+                        .contentShape(Rectangle())
+                        // Both tabs list a cash by the transaction that made it.
+                        .onTapGesture { openedTx = .init(txid: cash.birthTxId) }
                     Divider()
                 }
                 if nextCursor != nil { loadMoreFooter }
@@ -335,52 +336,11 @@ struct TransactionsView: View {
                         .font(.caption2)
                         .foregroundStyle(.orange)
                 }
-                Image(systemName: expanded.contains(group.txid) ? "chevron.up" : "chevron.down")
+                Image(systemName: "chevron.right")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
         }
-    }
-
-    @ViewBuilder
-    private func groupDetail(_ group: TxGroup) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if !group.incoming.isEmpty {
-                Text("Received \(group.incoming.count) cash(es)")
-                    .font(.caption.bold())
-                    .foregroundStyle(.green)
-                ForEach(group.incoming, id: \.compositeKey) { cash in
-                    detailLine("+", cash.value, txid: cash.birthTxId, index: cash.birthIndex)
-                }
-            }
-            if !group.outgoing.isEmpty {
-                Text("Spent \(group.outgoing.count) cash(es)")
-                    .font(.caption.bold())
-                    .foregroundStyle(.orange)
-                ForEach(group.outgoing, id: \.compositeKey) { cash in
-                    detailLine("−", cash.value, txid: cash.birthTxId, index: cash.birthIndex)
-                }
-            }
-        }
-        .padding(.leading, 4)
-    }
-
-    @ViewBuilder
-    private func detailLine(_ sign: String, _ sats: Int64, txid: String, index: Int) -> some View {
-        HStack(spacing: 8) {
-            Text("\(sign)\(formatBch(sats))")
-                .font(.caption.monospacedDigit())
-            CopyableText(
-                display: "\(txid.elidingMiddle()):\(index)",
-                copy: "\(txid):\(index)",
-                font: .caption.monospaced()
-            )
-            .foregroundStyle(.tertiary)
-        }
-    }
-
-    private func toggleExpanded(_ txid: String) {
-        if expanded.contains(txid) { expanded.remove(txid) } else { expanded.insert(txid) }
     }
 
     // MARK: - actions

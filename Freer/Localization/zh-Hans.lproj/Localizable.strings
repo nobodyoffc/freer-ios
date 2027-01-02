@@ -110,6 +110,9 @@
 "Select Text" = "选择文字";
 "Servers" = "服务器";
 
+"Show all" = "显示全部";
+"Show less" = "收起";
+
 /* ---- from the Mac app's table ---- */
 
 /* Simplified Chinese.
@@ -1340,8 +1343,8 @@
 "Rebuild the cash list from the server?" = "从服务器重建钞票列表？";
 "Rebuild" = "重建";
 "The local list is dropped and fetched again from scratch.\n\nNothing on chain changes, but local annotations are lost with it: any cash you are holding back as “spending” goes back to being spendable, so do this only when the list itself looks wrong." = "本地列表会被丢弃并重新从头获取。\n\n链上不会有任何变化，但本地标注会随之丢失：所有被你标为“花费中”而保留的钞票会重新变为可花费，因此仅在列表本身看起来有误时才这样做。";
-"Largest first" = "面额大的在前";
-"Smallest first" = "面额小的在前";
+"Largest first" = "从大到小";
+"Smallest first" = "从小到大";
 "Updated %@" = "更新于 %@";
 "Export selected…" = "导出所选…";
 "Rebuild from server…" = "从服务器重建…";
@@ -3882,9 +3885,28 @@
 "Couldn't load activity" = "无法加载活动记录";
 "No activity yet" = "还没有活动记录";
 "This FID has no on-chain cashes the server knows about. After your first received or sent tx confirms, it'll appear here." = "此 FID 没有服务器已知的链上钞票。你的第一笔收款或付款交易确认后，会显示在这里。";
-"Received %lld cash(es)" = "收到 %lld 张钞票";
-"Spent %lld cash(es)" = "花费 %lld 张钞票";
 "Self / change" = "自己 / 找零";
+
+/* ---- Views/Panes/TxDetailSheet.swift ---- */
+"Show this transaction" = "查看此交易";
+"Newly mined coins — this transaction has no inputs." = "新挖出的币——此交易没有输入。";
+"Block height" = "区块高度";
+"Total in" = "转入合计";
+"Total out" = "转出合计";
+"Lock time" = "锁定时间";
+"The server doesn't have this transaction yet. Its full details appear once it is in a block." = "服务器还没有此交易。它进入区块后，会显示完整详情。";
+"Only this identity's cashes are shown." = "仅显示此身份的钞票。";
+"Show this cash" = "查看此钞票";
+"Cash ID" = "钞票 ID";
+"The server doesn't have this cash yet." = "服务器还没有此钞票。";
+"Status" = "状态";
+"Unspent" = "未花费";
+"Lock script" = "锁定脚本";
+"Created by" = "创建于交易";
+"Spent by" = "花费于交易";
+"Index %@" = "索引 %@";
+"Block %@" = "区块 %@";
+"Open transaction" = "打开交易";
 
 /* ---- Views/Panes/UnsignedTxSheet.swift ---- */
 "%@ input(s) · %@ sat in · fee %@ sat · %@ B" = "%@ 个输入 · 转入 %@ sat · 费用 %@ sat · %@ B";
